@@ -67,6 +67,15 @@ describe('IncidentDetailsComponent history formatting', () => {
     }))).toBe('By User #aa791027');
   });
 
+  it('explains automatic assignments with the API description', () => {
+    const item = history(IncidentHistoryAction.Assigned, {
+      description: 'Auto-assigned to Dana (Database specialist, 2 open incident(s)).',
+      newValue: ENGINEER,
+      changedByUserId: null
+    });
+    expect(component.historyDescription(item)).toBe('Auto-assigned to Dana (Database specialist, 2 open incident(s)).');
+  });
+
   it('keeps the API description for other actions', () => {
     const item = history(IncidentHistoryAction.AiAnalysisGenerated, { description: 'AI Analysis completed.' });
     expect(component.historyDescription(item)).toBe('AI Analysis completed.');

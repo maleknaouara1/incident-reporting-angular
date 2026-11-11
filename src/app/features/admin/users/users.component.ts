@@ -7,6 +7,7 @@ import { UserService } from '../../../core/services/user.service';
 import { AuthService, UserRole } from '../../../core/services/auth.service';
 import { ApiResponse } from '../../../core/models/api-response.model';
 import { UserSummaryDto } from '../../../core/models/user.model';
+import { CATEGORY_LABELS, IncidentCategory, toOptions } from '../../../core/models/incident.model';
 
 @Component({
   selector: 'app-users',
@@ -21,6 +22,7 @@ export class UsersComponent implements OnInit {
 
   readonly currentUserId = inject(AuthService).getUserId();
   readonly roles = [UserRole.Reporter, UserRole.Engineer, UserRole.Admin].map(value => ({ value, label: UserRole[value] }));
+  readonly categories = toOptions(CATEGORY_LABELS);
 
   users: UserSummaryDto[] = [];
   isLoading = false;
@@ -68,6 +70,23 @@ export class UsersComponent implements OnInit {
   toggleActive(user: UserSummaryDto): void {
     const isActive = !user.isActive;
     this.save(user, this.userService.setActive(user.id, isActive), isActive ? 'Account activated.' : 'Account deactivated.');
+  }
+
+  isEngineer(user: UserSummaryDto): boolean {
+    return user.role === UserRole.Engineer;
+  }
+
+  hasSpecialty(user: UserSummaryDto, category: IncidentCategory): boolean {
+    return (user.specialties ?? []).includes(category);
+  }
+
+  // Saves right away: email incidents of this category may now be routed to this Engineer
+  toggleSpecialty(user: UserSummaryDto, category: IncidentCategory): void {
+    const current = user.specialties ?? [];
+    const next = current.includes(category) ? current.filter(c => c !== category) : [...current, category];
+    const label = CATEGORY_LABELS[category];
+    this.save(user, this.userService.setSpecialties(user.id, next),
+      current.includes(category) ? `${label} removed.` : `${label} added.`);
   }
 
   roleLabel(role: UserRole): string {

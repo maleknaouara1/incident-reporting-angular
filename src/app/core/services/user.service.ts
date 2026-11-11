@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../config/api.config';
 import { ApiResponse } from '../models/api-response.model';
 import { UserDirectoryEntry, UserSummaryDto } from '../models/user.model';
+import { IncidentCategory } from '../models/incident.model';
 import { UserRole } from './auth.service';
 
 // /api/users endpoints are Admin only, except the staff directory
@@ -25,6 +26,11 @@ export class UserService {
 
   changeRole(id: string, role: UserRole): Observable<ApiResponse<UserSummaryDto>> {
     return this.http.put<ApiResponse<UserSummaryDto>>(`${this.baseUrl}/${id}/role`, { role });
+  }
+
+  // Engineers only: replaces the categories used for auto-assignment
+  setSpecialties(id: string, categories: IncidentCategory[]): Observable<ApiResponse<UserSummaryDto>> {
+    return this.http.put<ApiResponse<UserSummaryDto>>(`${this.baseUrl}/${id}/specialties`, { categories });
   }
 
   setActive(id: string, isActive: boolean): Observable<ApiResponse<UserSummaryDto>> {

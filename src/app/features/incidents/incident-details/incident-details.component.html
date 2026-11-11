@@ -137,6 +137,10 @@
               <span class="meta-value">{{ getCategoryLabel(incident.category) }}</span>
             </div>
             <div class="meta-row">
+              <span class="meta-label">Source:</span>
+              <span class="meta-value">{{ incident.source === IncidentSource.Email ? '📧 Email' : 'Web form' }}</span>
+            </div>
+            <div class="meta-row">
               <span class="meta-label">Reporter:</span>
               <span class="meta-value" [title]="incident.createdByUserId">{{ userLabel(incident.createdByUserId) }}</span>
             </div>

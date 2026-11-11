@@ -108,7 +108,12 @@
           <tr>
             <td>#{{ incident.id.substring(0, 8) }}</td>
             <td class="incident-title">
-              <strong>{{ incident.title }}</strong>
+              <strong>
+                @if (incident.source === IncidentSource.Email) {
+                  <span title="Reported by email" aria-label="Reported by email">📧 </span>
+                }
+                {{ incident.title }}
+              </strong>
               <span class="desc-preview">{{ incident.description }}</span>
             </td>
             <td>

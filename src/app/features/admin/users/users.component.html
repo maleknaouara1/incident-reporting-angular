@@ -18,6 +18,7 @@
           <th>Name</th>
           <th>Email</th>
           <th>Role</th>
+          <th>Specialties <span class="th-hint">(auto-assignment)</span></th>
           <th>Status</th>
           <th>Joined</th>
           <th></th>
@@ -44,6 +45,19 @@
                     <option [value]="r.value" [selected]="r.value === user.role">{{ r.label }}</option>
                   }
                 </select>
+              }
+            </td>
+            <td>
+              @if (isEngineer(user)) {
+                <div class="chips" role="group" [attr.aria-label]="'Specialties of ' + user.fullName">
+                  @for (c of categories; track c.value) {
+                    <button type="button" class="chip" [class.on]="hasSpecialty(user, c.value)"
+                            [attr.aria-pressed]="hasSpecialty(user, c.value)" [disabled]="isSaving"
+                            (click)="toggleSpecialty(user, c.value)">{{ c.label }}</button>
+                  }
+                </div>
+              } @else {
+                <span class="muted">—</span>
               }
             </td>
             <td>
