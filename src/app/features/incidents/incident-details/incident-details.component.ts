@@ -11,7 +11,8 @@ import {
   IncidentHistoryAction,
   PRIORITY_LABELS,
   STATUS_LABELS,
-  CATEGORY_LABELS
+  CATEGORY_LABELS,
+  IncidentSource
 } from '../../../core/models/incident.model';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -28,6 +29,8 @@ import { IncidentActionsComponent } from './incident-actions/incident-actions.co
     styleUrl: './incident-details.component.scss'
 })
 export class IncidentDetailsComponent implements OnInit {
+  readonly IncidentSource = IncidentSource;
+
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private incidentService = inject(IncidentService);
@@ -234,6 +237,8 @@ export class IncidentDetailsComponent implements OnInit {
       case IncidentHistoryAction.CommentAdded:
         return item.changedByUserId ? `By ${this.userLabel(item.changedByUserId)}` : null;
       case IncidentHistoryAction.Assigned:
+        // No author means the system chose: its description explains who and why
+        return item.changedByUserId ? `By ${this.userLabel(item.changedByUserId)}` : item.description;
       case IncidentHistoryAction.StatusChanged:
         // The Was/Now tags already say it all
         return item.changedByUserId ? `By ${this.userLabel(item.changedByUserId)}` : null;

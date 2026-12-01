@@ -14,6 +14,7 @@ import {
   PRIORITY_LABELS,
   STATUS_LABELS,
   CATEGORY_LABELS,
+  IncidentSource,
   toOptions
 } from '../../core/models/incident.model';
 import { CommonModule } from '@angular/common';
@@ -31,6 +32,8 @@ const SORT_FIELDS: IncidentSortField[] = ['createdAtUtc', 'updatedAtUtc', 'prior
     styleUrl: './incidents.component.scss'
 })
 export class IncidentsComponent implements OnInit {
+  readonly IncidentSource = IncidentSource;
+
   private incidentService = inject(IncidentService);
   private authService = inject(AuthService);
   private route = inject(ActivatedRoute);

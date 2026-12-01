@@ -4,7 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { IncidentActionsComponent } from './incident-actions.component';
 import { IncidentService } from '../../../../core/services/incident.service';
 import { UserRole } from '../../../../core/services/auth.service';
-import { IncidentCategory, IncidentDto, IncidentPriority, IncidentStatus } from '../../../../core/models/incident.model';
+import { IncidentCategory, IncidentDto, IncidentPriority, IncidentSource, IncidentStatus } from '../../../../core/models/incident.model';
 
 const ME = 'user-me';
 
@@ -15,6 +15,7 @@ const incident = (status: IncidentStatus, assignedToUserId: string | null = null
   priority: IncidentPriority.High,
   status,
   category: IncidentCategory.Network,
+  source: IncidentSource.Manual,
   createdByUserId: 'reporter-1',
   assignedToUserId,
   createdAtUtc: new Date().toISOString(),

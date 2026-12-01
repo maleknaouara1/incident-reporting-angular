@@ -23,6 +23,12 @@ export enum IncidentCategory {
   Other = 99
 }
 
+// How the incident was reported
+export enum IncidentSource {
+  Manual = 1,
+  Email = 2
+}
+
 export interface IncidentCommentDto {
   id: string;
   message: string;
@@ -37,6 +43,7 @@ export interface IncidentDto {
   priority: IncidentPriority;
   status: IncidentStatus;
   category: IncidentCategory;
+  source: IncidentSource;
   createdByUserId: string;
   assignedToUserId: string | null;
   createdAtUtc: string;
