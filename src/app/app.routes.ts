@@ -51,6 +51,28 @@ export const routes: Routes = [
           .then(m => m.UsersComponent)
       },
       {
+        path: 'knowledge',
+        loadComponent: () => import('./features/knowledge/knowledge-list/knowledge-list.component')
+          .then(m => m.KnowledgeListComponent)
+      },
+      {
+        path: 'knowledge/new',
+        canActivate: [roleGuard(UserRole.Admin, UserRole.Engineer)],
+        loadComponent: () => import('./features/knowledge/knowledge-article/knowledge-article.component')
+          .then(m => m.KnowledgeArticleComponent)
+      },
+      {
+        path: 'knowledge/:id',
+        loadComponent: () => import('./features/knowledge/knowledge-article/knowledge-article.component')
+          .then(m => m.KnowledgeArticleComponent)
+      },
+      {
+        path: 'admin/ai',
+        canActivate: [roleGuard(UserRole.Admin)],
+        loadComponent: () => import('./features/admin/ai-quality/ai-quality.component')
+          .then(m => m.AiQualityComponent)
+      },
+      {
         path: 'incidents/:id',
         loadComponent: () => import('./features/incidents/incident-details/incident-details.component')
           .then(m => m.IncidentDetailsComponent)

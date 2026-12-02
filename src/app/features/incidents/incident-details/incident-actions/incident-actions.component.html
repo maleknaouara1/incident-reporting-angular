@@ -36,13 +36,38 @@
     @if (nextStatus; as next) {
       <div class="action-group">
         <h3>Status</h3>
-        <button type="button" class="btn primary" [disabled]="isBusy" (click)="advanceStatus()">
+        @if (isResolving) {
+          <form [formGroup]="resolutionForm" class="full-width">
+            <label for="resolution-notes" class="field-label">How was it fixed?</label>
+            <textarea id="resolution-notes" formControlName="notes" rows="3" maxlength="4000"
+                      placeholder="Root cause and fix. Reused to suggest solutions for similar incidents."></textarea>
+          </form>
+        }
+        <button type="button" class="btn primary" [disabled]="isBusy || resolutionForm.invalid" (click)="advanceStatus()">
           Move to {{ statusLabel(next) }}
         </button>
       </div>
     } @else if (isNew) {
       <p class="muted">Assign this incident to start working on it.</p>
     }
+
+    <!-- Classification: corrections are measured against the AI triage -->
+    <form [formGroup]="classificationForm" (ngSubmit)="saveClassification()" class="action-group">
+      <h3>Classification</h3>
+      <div class="inline-form">
+        <select formControlName="category" aria-label="Category">
+          @for (option of categoryOptions; track option.value) {
+            <option [ngValue]="option.value">{{ option.label }}</option>
+          }
+        </select>
+        <select formControlName="priority" aria-label="Priority">
+          @for (option of priorityOptions; track option.value) {
+            <option [ngValue]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+      <button type="submit" class="btn" [disabled]="!classificationChanged || isBusy">Save classification</button>
+    </form>
 
     <!-- Comment -->
     <form [formGroup]="commentForm" (ngSubmit)="addComment()" class="action-group">

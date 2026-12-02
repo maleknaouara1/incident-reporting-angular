@@ -60,6 +60,10 @@
           <div class="card-body">
             <h3>Description</h3>
             <p class="incident-desc">{{ incident.description }}</p>
+            @if (incident.resolutionNotes) {
+              <h3>Resolution</h3>
+              <p class="incident-desc resolution-notes">{{ incident.resolutionNotes }}</p>
+            }
           </div>
         </section>
         <!-- AI Analysis card -->
@@ -97,6 +101,7 @@
             }
           </div>
         </section>
+        <app-incident-knowledge [incident]="incident" [isStaff]="isStaff" />
         <!-- Comments Section -->
         <section class="details-card comments-card">
           <div class="card-header border">
