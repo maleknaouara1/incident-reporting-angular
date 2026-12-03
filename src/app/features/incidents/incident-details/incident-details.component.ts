@@ -20,10 +20,11 @@ import { AuthService, UserRole } from '../../../core/services/auth.service';
 import { UserService } from '../../../core/services/user.service';
 import { UserDirectoryEntry } from '../../../core/models/user.model';
 import { IncidentActionsComponent } from './incident-actions/incident-actions.component';
+import { IncidentKnowledgeComponent } from './incident-knowledge/incident-knowledge.component';
 
 @Component({
     selector: 'app-incident-details',
-    imports: [CommonModule, RouterLink, IncidentActionsComponent],
+    imports: [CommonModule, RouterLink, IncidentActionsComponent, IncidentKnowledgeComponent],
     templateUrl: './incident-details.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './incident-details.component.scss'
@@ -65,7 +66,10 @@ export class IncidentDetailsComponent implements OnInit {
     [IncidentHistoryAction.AiAnalysisGenerated]: 'AI Analysis Completed',
     [IncidentHistoryAction.Assigned]: 'Incident Assigned',
     [IncidentHistoryAction.StatusChanged]: 'Status Updated',
-    [IncidentHistoryAction.CommentAdded]: 'Comment Logged'
+    [IncidentHistoryAction.CommentAdded]: 'Comment Logged',
+    [IncidentHistoryAction.AttachmentAdded]: 'Attachment Added',
+    [IncidentHistoryAction.ClassificationChanged]: 'Classification Corrected',
+    [IncidentHistoryAction.DuplicateReported]: 'Reported Again'
   };
 
   ngOnInit(): void {
@@ -242,6 +246,10 @@ export class IncidentDetailsComponent implements OnInit {
       case IncidentHistoryAction.StatusChanged:
         // The Was/Now tags already say it all
         return item.changedByUserId ? `By ${this.userLabel(item.changedByUserId)}` : null;
+      case IncidentHistoryAction.ClassificationChanged:
+        return item.changedByUserId ? `By ${this.userLabel(item.changedByUserId)}` : item.description;
+      case IncidentHistoryAction.DuplicateReported:
+        return item.newValue ? `Reported again by ${this.userLabel(item.newValue)}, added as a comment` : item.description;
       default:
         return item.description;
     }
@@ -257,6 +265,11 @@ export class IncidentDetailsComponent implements OnInit {
       case IncidentHistoryAction.StatusChanged: {
         const status = IncidentStatus[value as keyof typeof IncidentStatus];
         return status ? STATUS_LABELS[status] : value;
+      }
+      case IncidentHistoryAction.ClassificationChanged: {
+        // "Network/High" -> "Network · High"
+        const [category, priority] = value.split('/');
+        return [category, priority].filter(Boolean).join(' · ');
       }
       default:
         return value;
@@ -291,6 +304,8 @@ export class IncidentDetailsComponent implements OnInit {
       case IncidentHistoryAction.Assigned: return 'action-assigned';
       case IncidentHistoryAction.StatusChanged: return 'action-status';
       case IncidentHistoryAction.CommentAdded: return 'action-comment';
+      case IncidentHistoryAction.ClassificationChanged: return 'action-status';
+      case IncidentHistoryAction.DuplicateReported: return 'action-comment';
       default: return 'action-generic';
     }
   }

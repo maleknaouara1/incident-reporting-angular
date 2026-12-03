@@ -169,3 +169,23 @@ textarea.form-control {
     cursor: not-allowed;
   }
 }
+
+.self-service {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid #c7d2fe;
+  background: #eef2ff;
+  border-radius: 10px;
+
+  h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1rem;
+    color: #312e81;
+  }
+
+  p {
+    margin: 0 0 0.75rem;
+    font-size: 0.875rem;
+    color: #475569;
+  }
+}

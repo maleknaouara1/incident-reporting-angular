@@ -49,6 +49,8 @@ export interface IncidentDto {
   createdAtUtc: string;
   updatedAtUtc: string | null;
   resolvedAtUtc: string | null;
+  // What fixed it, written when the incident is resolved
+  resolutionNotes?: string | null;
   aiSummary: string | null;
   aiSuggestedResolution: string | null;
   aiConfidenceScore: number | null;
@@ -60,7 +62,10 @@ export enum IncidentHistoryAction {
   AiAnalysisGenerated = 2,
   Assigned = 3,
   StatusChanged = 4,
-  CommentAdded = 5
+  CommentAdded = 5,
+  AttachmentAdded = 6,
+  ClassificationChanged = 7,
+  DuplicateReported = 8
 }
 
 export interface IncidentHistoryDto {
@@ -79,6 +84,12 @@ export interface CreateIncidentRequest {
   description: string;
   priority: IncidentPriority;
   category: IncidentCategory;
+}
+
+// Staff correction of the AI / reporter classification
+export interface ReclassifyIncidentRequest {
+  category: IncidentCategory;
+  priority: IncidentPriority;
 }
 
 export type IncidentSortField = 'createdAtUtc' | 'updatedAtUtc' | 'priority' | 'status' | 'title';

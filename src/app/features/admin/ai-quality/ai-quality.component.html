@@ -1,0 +1,92 @@
+<div class="page-header">
+  <div>
+    <h1>🤖 AI quality</h1>
+    <p>Measured on real incidents: how often people keep the AI's triage, and what they think of its suggestions.</p>
+  </div>
+  <label class="period">
+    Period
+    <select [formControl]="period">
+      @for (days of periods; track days) {
+        <option [ngValue]="days">Last {{ days }} days</option>
+      }
+    </select>
+  </label>
+</div>
+
+@if (isLoading && !report) {
+  <p class="muted">Loading…</p>
+} @else if (errorMessage) {
+  <p class="error">{{ errorMessage }}</p>
+} @else if (report) {
+  <div class="tiles">
+    <div class="tile">
+      <span class="tile-label">Triage kept as is</span>
+      <span class="tile-value">{{ report.triageAcceptanceRate === null ? '–' : (report.triageAcceptanceRate | percent:'1.0-0') }}</span>
+      <span class="tile-note">{{ report.triageDecisions }} decision(s)</span>
+    </div>
+    <div class="tile">
+      <span class="tile-label">Category corrected</span>
+      <span class="tile-value">{{ report.categoryOverrides }}</span>
+      <span class="tile-note">priority corrected: {{ report.priorityOverrides }}</span>
+    </div>
+    <div class="tile">
+      <span class="tile-label">Rules used instead of the model</span>
+      <span class="tile-value">{{ report.fallbackDecisions }}</span>
+      <span class="tile-note">model errors, invalid answers or attacks</span>
+    </div>
+    <div class="tile" [class.alert]="report.injectionSuspected > 0">
+      <span class="tile-label">Attempts to steer the AI</span>
+      <span class="tile-value">{{ report.injectionSuspected }}</span>
+      <span class="tile-note">reports with instructions aimed at the AI</span>
+    </div>
+    <div class="tile">
+      <span class="tile-label">Useful suggestions</span>
+      <span class="tile-value">{{ helpfulRate === null ? '–' : (helpfulRate | percent:'1.0-0') }}</span>
+      <span class="tile-note">👍 {{ report.helpfulSuggestions }} · 👎 {{ report.unhelpfulSuggestions }} · {{ report.suggestions }} generated</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Triage by suggested category</h2>
+      @if (report.categories.length === 0) {
+        <p class="muted">No triage in this period.</p>
+      } @else {
+        <table>
+          <thead><tr><th>Category</th><th>Suggested</th><th>Kept</th><th>Rate</th></tr></thead>
+          <tbody>
+            @for (row of report.categories; track row.category) {
+              <tr>
+                <td>{{ categoryLabel(row.category) }}</td>
+                <td>{{ row.suggested }}</td>
+                <td>{{ row.kept }}</td>
+                <td>{{ row.kept / row.suggested | percent:'1.0-0' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Models used</h2>
+      @if (report.providers.length === 0) {
+        <p class="muted">No AI decision in this period.</p>
+      } @else {
+        <table>
+          <thead><tr><th>Use</th><th>Model</th><th>Decisions</th><th>Avg. latency</th></tr></thead>
+          <tbody>
+            @for (row of report.providers; track row.provider + row.model) {
+              <tr>
+                <td>{{ row.provider }}</td>
+                <td>{{ row.model || '–' }}</td>
+                <td>{{ row.decisions }}</td>
+                <td>{{ row.averageLatencyMs | number:'1.0-0' }} ms</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  </div>
+}

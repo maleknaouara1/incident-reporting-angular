@@ -1,0 +1,53 @@
+@if (isStaff) {
+  <section class="knowledge-card suggestion">
+    <div class="card-head">
+      <h2>💡 Suggested resolution</h2>
+      <button type="button" class="btn primary" [disabled]="isLoadingSuggestion" (click)="suggest()">
+        {{ isLoadingSuggestion ? 'Searching…' : (suggestion ? 'Refresh' : 'Suggest a resolution') }}
+      </button>
+    </div>
+
+    @if (suggestionError) {
+      <p class="error" role="alert">{{ suggestionError }}</p>
+    }
+
+    @if (suggestion) {
+      @if (suggestion.generatedBy === 'none') {
+        <p class="muted">{{ suggestion.answer }}</p>
+      } @else {
+        <div class="ai-label">AI suggestion · check it before applying · {{ generatedByLabel }}</div>
+        <p class="answer">{{ suggestion.answer }}</p>
+        <h3>Sources</h3>
+        <app-knowledge-results [results]="suggestion.sources" [numbered]="true" />
+        @if (suggestion.decisionId) {
+          <div class="feedback">
+            @if (feedback === null) {
+              <span>Was this useful?</span>
+              <button type="button" class="btn small" (click)="sendFeedback(true)">👍 Yes</button>
+              <button type="button" class="btn small" (click)="sendFeedback(false)">👎 No</button>
+            } @else {
+              <span class="muted">Thanks, your feedback improves the suggestions.</span>
+            }
+          </div>
+        }
+      }
+    } @else if (!isLoadingSuggestion && !suggestionError) {
+      <p class="muted">Proposes a fix from solved incidents and the knowledge base, with its sources.</p>
+    }
+  </section>
+}
+
+<section class="knowledge-card">
+  <div class="card-head">
+    <h2>🔗 Similar incidents</h2>
+  </div>
+  @if (isLoadingSimilar) {
+    <p class="muted">Searching…</p>
+  } @else if (similarError) {
+    <p class="error" role="alert">{{ similarError }}</p>
+  } @else if (similar.length > 0) {
+    <app-knowledge-results [results]="similar" />
+  } @else {
+    <p class="muted">No similar incident found.</p>
+  }
+</section>

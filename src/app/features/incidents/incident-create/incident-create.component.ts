@@ -1,4 +1,4 @@
-import { Component, inject, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, DestroyRef, ChangeDetectionStrategy, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { IncidentService } from '../../../core/services/incident.service';
@@ -7,19 +7,28 @@ import { IncidentCategory, IncidentPriority, CreateIncidentRequest } from '../..
 import { HttpErrorResponse } from '@angular/common/http';
 import { parseApiError } from '../../../core/http/api-error';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import { KnowledgeService } from '../../../core/services/knowledge.service';
+import { KnowledgeResultDto } from '../../../core/models/knowledge.model';
+import { KnowledgeResultsComponent } from '../../../shared/knowledge-results/knowledge-results.component';
 
 @Component({
     selector: 'app-incident-create',
-    imports: [ReactiveFormsModule, RouterLink],
+    imports: [ReactiveFormsModule, RouterLink, KnowledgeResultsComponent],
     templateUrl: './incident-create.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './incident-create.component.scss'
 })
-export class IncidentCreateComponent {
+export class IncidentCreateComponent implements OnInit {
   private fb = inject(FormBuilder);
   private incidentService = inject(IncidentService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private knowledgeService = inject(KnowledgeService);
+
+  // Known fixes for what is being typed, shown before the report is sent
+  suggestions: KnowledgeResultDto[] = [];
+  private static readonly MinQueryLength = 12;
 
   incidentForm = this.fb.group({
     title: ['', [Validators.required, Validators.maxLength(200)]],
@@ -49,6 +58,21 @@ export class IncidentCreateComponent {
     { value: IncidentPriority.High, label: 'High' },
     { value: IncidentPriority.Critical, label: 'Critical' }
   ];
+
+  ngOnInit(): void {
+    this.incidentForm.valueChanges.pipe(
+      map(value => `${value.title ?? ''}\n${value.description ?? ''}`.trim()),
+      debounceTime(600),
+      distinctUntilChanged(),
+      switchMap(query => query.length < IncidentCreateComponent.MinQueryLength
+        ? of([] as KnowledgeResultDto[])
+        // Help is optional: a failed search simply shows nothing
+        : this.knowledgeService.search(query, 3).pipe(
+            map(response => response.data ?? []),
+            catchError(() => of([] as KnowledgeResultDto[])))),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(results => (this.suggestions = results));
+  }
 
   onSubmit(): void {
     if (this.incidentForm.invalid || this.isSubmitting) {

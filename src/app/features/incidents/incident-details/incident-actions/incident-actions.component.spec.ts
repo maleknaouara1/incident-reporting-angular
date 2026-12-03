@@ -21,6 +21,7 @@ const incident = (status: IncidentStatus, assignedToUserId: string | null = null
   createdAtUtc: new Date().toISOString(),
   updatedAtUtc: null,
   resolvedAtUtc: null,
+  resolutionNotes: null,
   aiSummary: null,
   aiSuggestedResolution: null,
   aiConfidenceScore: null,
@@ -56,7 +57,7 @@ describe('IncidentActionsComponent', () => {
   };
 
   beforeEach(() => {
-    service = jasmine.createSpyObj<IncidentService>('IncidentService', ['assign', 'updateStatus', 'addComment']);
+    service = jasmine.createSpyObj<IncidentService>('IncidentService', ['assign', 'updateStatus', 'addComment', 'reclassify']);
     TestBed.configureTestingModule({
       imports: [IncidentActionsComponent],
       providers: [{ provide: IncidentService, useValue: service }]
@@ -88,12 +89,46 @@ describe('IncidentActionsComponent', () => {
   });
 
   it('moves the status one step forward', () => {
+    setup(IncidentStatus.Assigned);
+    service.updateStatus.and.returnValue(ok(incident(IncidentStatus.InProgress)));
+
+    click('Move to In Progress');
+
+    expect(service.updateStatus).toHaveBeenCalledWith('inc-1', IncidentStatus.InProgress);
+  });
+
+  it('sends the resolution notes when resolving', () => {
     setup(IncidentStatus.InProgress);
     service.updateStatus.and.returnValue(ok(incident(IncidentStatus.Resolved)));
+    fixture.componentInstance.resolutionForm.setValue({ notes: '  Renewed the VPN certificate  ' });
+    fixture.detectChanges();
 
     click('Move to Resolved');
 
-    expect(service.updateStatus).toHaveBeenCalledWith('inc-1', IncidentStatus.Resolved);
+    expect(service.updateStatus).toHaveBeenCalledWith('inc-1', IncidentStatus.Resolved, 'Renewed the VPN certificate');
+  });
+
+  it('asks for resolution notes only when resolving', () => {
+    setup(IncidentStatus.Assigned);
+    expect((fixture.nativeElement as HTMLElement).querySelector('#resolution-notes')).toBeNull();
+  });
+
+  it('saves a changed classification only', () => {
+    setup(IncidentStatus.InProgress);
+    expect(buttons()).toContain('Save classification');
+    const save = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+      .find(b => b.textContent!.includes('Save classification'))!;
+    expect(save().disabled).toBeTrue();
+
+    service.reclassify.and.returnValue(ok({ ...incident(IncidentStatus.InProgress), category: IncidentCategory.Security }));
+    fixture.componentInstance.classificationForm.setValue({ category: IncidentCategory.Security, priority: IncidentPriority.High });
+    fixture.detectChanges();
+    expect(save().disabled).toBeFalse();
+
+    click('Save classification');
+
+    expect(service.reclassify).toHaveBeenCalledWith('inc-1', { category: IncidentCategory.Security, priority: IncidentPriority.High });
+    expect(emitted.length).toBe(1);
   });
 
   it('posts a trimmed comment without sending an author', () => {

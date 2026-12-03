@@ -1,0 +1,59 @@
+<div class="page-header">
+  <div>
+    <h1>📚 Knowledge base</h1>
+    <p>Known fixes and procedures. Searches also look through solved incidents, by meaning rather than exact words.</p>
+  </div>
+  <div class="header-actions">
+    @if (isAdmin) {
+      <button type="button" class="btn" (click)="reindex()" title="Index anything missing now">Reindex</button>
+    }
+    @if (isStaff) {
+      <a routerLink="/knowledge/new" class="btn primary">New article</a>
+    }
+  </div>
+</div>
+
+@if (reindexMessage) {
+  <p class="muted">{{ reindexMessage }}</p>
+}
+
+<div class="card">
+  <label for="knowledge-search" class="search-label">Describe a problem</label>
+  <input id="knowledge-search" type="search" class="search-input" [formControl]="search"
+         placeholder="e.g. VPN ne fonctionne plus depuis ce matin" />
+  @if (isSearching) {
+    <p class="muted">Searching…</p>
+  } @else if (results !== null) {
+    @if (results.length > 0) {
+      <app-knowledge-results [results]="results" />
+    } @else {
+      <p class="muted">Nothing found. Try other words, or report an incident.</p>
+    }
+  }
+</div>
+
+<h2 class="section-title">Articles</h2>
+@if (isLoading) {
+  <p class="muted">Loading…</p>
+} @else if (errorMessage) {
+  <p class="error">{{ errorMessage }}</p>
+} @else if (articles.length === 0) {
+  <p class="muted">No article yet.@if (isStaff) { Write the first one: procedures and known fixes make suggestions better.}</p>
+} @else {
+  <ul class="articles">
+    @for (article of articles; track article.id) {
+      <li class="article">
+        <a [routerLink]="['/knowledge', article.id]" class="article-title">{{ article.title }}</a>
+        <div class="article-meta">
+          <span class="tag">{{ categoryLabel(article.category) }}</span>
+          @if (isStaff) {
+            <span class="tag" [class.internal]="article.visibility === KnowledgeVisibility.Internal">
+              {{ visibilityLabel(article.visibility) }}
+            </span>
+          }
+          <span class="muted">Updated {{ (article.updatedAtUtc ?? article.createdAtUtc) | date:'mediumDate' }}</span>
+        </div>
+      </li>
+    }
+  </ul>
+}

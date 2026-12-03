@@ -1,0 +1,20 @@
+<ol class="results" [class.numbered]="numbered">
+  @for (result of results; track result.sourceType + result.sourceId; let i = $index) {
+    <li class="result">
+      <div class="result-head">
+        @if (numbered) {
+          <span class="ref">[{{ i + 1 }}]</span>
+        }
+        <span class="icon" aria-hidden="true">{{ result.sourceType === KnowledgeSourceType.Article ? '📘' : '🗂️' }}</span>
+        <a [routerLink]="link(result)" class="title">{{ result.title }}</a>
+        <span class="score" title="Similarity">{{ result.score * 100 | number:'1.0-0' }}%</span>
+      </div>
+      <div class="meta">{{ meta(result) }}</div>
+      @if (result.resolution) {
+        <p class="resolution"><strong>Fix:</strong> {{ result.resolution }}</p>
+      } @else if (result.snippet) {
+        <p class="snippet">{{ result.snippet }}</p>
+      }
+    </li>
+  }
+</ol>
