@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
+import { SlaBadgeComponent } from '../../shared/sla/sla-badge.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
@@ -26,7 +27,7 @@ const SORT_FIELDS: IncidentSortField[] = ['createdAtUtc', 'updatedAtUtc', 'prior
 
 @Component({
     selector: 'app-incidents',
-    imports: [CommonModule, RouterLink, ReactiveFormsModule],
+    imports: [CommonModule, RouterLink, ReactiveFormsModule, SlaBadgeComponent],
     templateUrl: './incidents.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './incidents.component.scss'

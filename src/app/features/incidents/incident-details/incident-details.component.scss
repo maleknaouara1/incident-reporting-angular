@@ -290,6 +290,10 @@
         background-color: #06b6d4;
         box-shadow: 0 0 0 2px #ecfeff;
       }
+      &.action-sla {
+        background-color: #dc2626;
+        box-shadow: 0 0 0 2px #fee2e2;
+      }
     }
 
     .node-content {
@@ -548,4 +552,14 @@
 .resolution-notes {
   border-left: 3px solid #10b981;
   padding-left: 0.75rem;
+}
+
+.sla-missed {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.muted {
+  color: #64748b;
+  font-weight: 400;
 }

@@ -51,6 +51,12 @@ export interface IncidentDto {
   resolvedAtUtc: string | null;
   // What fixed it, written when the incident is resolved
   resolutionNotes?: string | null;
+  // SLA (absent when SLAs are disabled on the API)
+  firstRespondedAtUtc?: string | null;
+  slaResponseDueAtUtc?: string | null;
+  slaResolutionDueAtUtc?: string | null;
+  slaResponseBreached?: boolean;
+  slaResolutionBreached?: boolean;
   aiSummary: string | null;
   aiSuggestedResolution: string | null;
   aiConfidenceScore: number | null;
@@ -65,7 +71,9 @@ export enum IncidentHistoryAction {
   CommentAdded = 5,
   AttachmentAdded = 6,
   ClassificationChanged = 7,
-  DuplicateReported = 8
+  DuplicateReported = 8,
+  SlaBreached = 9,
+  AutomationNote = 10
 }
 
 export interface IncidentHistoryDto {
