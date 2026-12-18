@@ -21,10 +21,11 @@ import { UserService } from '../../../core/services/user.service';
 import { UserDirectoryEntry } from '../../../core/models/user.model';
 import { IncidentActionsComponent } from './incident-actions/incident-actions.component';
 import { IncidentKnowledgeComponent } from './incident-knowledge/incident-knowledge.component';
+import { SlaBadgeComponent } from '../../../shared/sla/sla-badge.component';
 
 @Component({
     selector: 'app-incident-details',
-    imports: [CommonModule, RouterLink, IncidentActionsComponent, IncidentKnowledgeComponent],
+    imports: [CommonModule, RouterLink, IncidentActionsComponent, IncidentKnowledgeComponent, SlaBadgeComponent],
     templateUrl: './incident-details.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './incident-details.component.scss'
@@ -69,7 +70,9 @@ export class IncidentDetailsComponent implements OnInit {
     [IncidentHistoryAction.CommentAdded]: 'Comment Logged',
     [IncidentHistoryAction.AttachmentAdded]: 'Attachment Added',
     [IncidentHistoryAction.ClassificationChanged]: 'Classification Corrected',
-    [IncidentHistoryAction.DuplicateReported]: 'Reported Again'
+    [IncidentHistoryAction.DuplicateReported]: 'Reported Again',
+    [IncidentHistoryAction.SlaBreached]: 'SLA Target Missed',
+    [IncidentHistoryAction.AutomationNote]: 'Automation'
   };
 
   ngOnInit(): void {
@@ -266,6 +269,9 @@ export class IncidentDetailsComponent implements OnInit {
         const status = IncidentStatus[value as keyof typeof IncidentStatus];
         return status ? STATUS_LABELS[status] : value;
       }
+      case IncidentHistoryAction.SlaBreached:
+        // The description already says which target was missed
+        return value === 'response' ? 'Response target' : value === 'resolution' ? 'Resolution target' : value;
       case IncidentHistoryAction.ClassificationChanged: {
         // "Network/High" -> "Network · High"
         const [category, priority] = value.split('/');
@@ -306,6 +312,8 @@ export class IncidentDetailsComponent implements OnInit {
       case IncidentHistoryAction.CommentAdded: return 'action-comment';
       case IncidentHistoryAction.ClassificationChanged: return 'action-status';
       case IncidentHistoryAction.DuplicateReported: return 'action-comment';
+      case IncidentHistoryAction.SlaBreached: return 'action-sla';
+      case IncidentHistoryAction.AutomationNote: return 'action-ai';
       default: return 'action-generic';
     }
   }

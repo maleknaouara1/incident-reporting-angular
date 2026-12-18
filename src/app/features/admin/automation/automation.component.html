@@ -1,0 +1,78 @@
+<div class="page-header">
+  <div>
+    <h1>⚡ Automation</h1>
+    <p>Incident events sent to n8n: alerts and SLA escalations on Slack, Teams or Telegram, and the daily digest.</p>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn" (click)="load()" [disabled]="isLoading">Refresh</button>
+    <button type="button" class="btn primary" (click)="sendTest()" [disabled]="!ready">Send test event</button>
+  </div>
+</div>
+
+@if (message) {
+  <p class="notice" role="status">{{ message }}</p>
+}
+
+@if (isLoading && !status) {
+  <p class="muted">Loading…</p>
+} @else if (errorMessage) {
+  <p class="error">{{ errorMessage }}</p>
+} @else if (status) {
+  <section class="card">
+    <h2>Configuration</h2>
+    <ul class="checks">
+      <li [class.ok]="status.enabled">{{ status.enabled ? '✔' : '✖' }} Automation enabled <code>AUTOMATION_ENABLED</code></li>
+      <li [class.ok]="status.webhookConfigured">{{ status.webhookConfigured ? '✔' : '✖' }} n8n webhook address</li>
+      <li [class.ok]="status.signingConfigured">{{ status.signingConfigured ? '✔' : '✖' }} Signing secret <code>AUTOMATION_SIGNING_SECRET</code> (events are not sent without it)</li>
+      <li [class.ok]="status.inboundKeyConfigured">{{ status.inboundKeyConfigured ? '✔' : '✖' }} Key for n8n to call back <code>AUTOMATION_API_KEY</code></li>
+    </ul>
+    @if (!ready) {
+      <p class="muted">See “Automatisation avec n8n” in <code>deploy/README.md</code> to finish the setup.</p>
+    }
+  </section>
+
+  <div class="tiles">
+    <div class="tile"><span class="tile-label">Waiting to be sent</span><span class="tile-value">{{ status.pending }}</span></div>
+    <div class="tile"><span class="tile-label">Delivered (7 days)</span><span class="tile-value">{{ status.delivered }}</span>
+      <span class="tile-note">{{ status.lastDeliveredAtUtc ? 'last ' + (status.lastDeliveredAtUtc | date:'short') : 'none yet' }}</span></div>
+    <div class="tile" [class.alert]="status.failed > 0"><span class="tile-label">Failed</span><span class="tile-value">{{ status.failed }}</span>
+      <span class="tile-note">gave up after every retry</span></div>
+  </div>
+
+  <section class="card">
+    <h2>Recent events</h2>
+    @if (status.recent.length === 0) {
+      <p class="muted">No event yet. Events appear when incidents are created, assigned, resolved, or miss their SLA.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>When</th><th>Event</th><th>Incident</th><th>State</th><th>Attempts</th><th>Details</th><th></th></tr></thead>
+          <tbody>
+            @for (event of status.recent; track event.id) {
+              <tr>
+                <td>{{ event.occurredAtUtc | date:'short' }}</td>
+                <td><code>{{ event.type }}</code></td>
+                <td>
+                  @if (event.incidentId) {
+                    <a [routerLink]="['/incidents', event.incidentId]">#{{ event.incidentId.substring(0, 8) }}</a>
+                  } @else { – }
+                </td>
+                <td><span class="state" [class]="'state state-' + event.state">{{ event.state }}</span></td>
+                <td>{{ event.attempts }}</td>
+                <td class="details">
+                  @if (event.lastError) { {{ event.lastError }} }
+                  @if (event.state === 'pending' && event.nextAttemptAtUtc && event.attempts > 0) { · next try {{ event.nextAttemptAtUtc | date:'shortTime' }} }
+                </td>
+                <td>
+                  @if (event.state === 'failed') {
+                    <button type="button" class="btn small" (click)="retry(event.id)">Retry</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}

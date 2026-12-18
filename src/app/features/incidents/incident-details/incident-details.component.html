@@ -53,6 +53,7 @@
               <span class="badge" [ngClass]="getStatusClass(incident.status)">
                 {{ getStatusLabel(incident.status) }}
               </span>
+              <app-sla-badge [incident]="incident" />
             </div>
             <h1 class="incident-title">{{ incident.title }}</h1>
             <p class="incident-id">Ticket ID: {{ incident.id }}</p>
@@ -174,6 +175,19 @@
                 <span class="fallback-text">No updates recorded</span>
               }
             </div>
+            @if (incident.slaResolutionDueAtUtc) {
+              <div class="meta-row">
+                <span class="meta-label">Response due:</span>
+                <span class="meta-value" [class.sla-missed]="incident.slaResponseBreached">
+                  {{ incident.slaResponseDueAtUtc | date:'medium' }}
+                  @if (incident.firstRespondedAtUtc) { <span class="muted">· started {{ incident.firstRespondedAtUtc | date:'shortTime' }}</span> }
+                </span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-label">Resolution due:</span>
+                <span class="meta-value" [class.sla-missed]="incident.slaResolutionBreached">{{ incident.slaResolutionDueAtUtc | date:'medium' }}</span>
+              </div>
+            }
             <div class="meta-row">
               <span class="meta-label">Resolved Date:</span>
               @if (incident.resolvedAtUtc) {

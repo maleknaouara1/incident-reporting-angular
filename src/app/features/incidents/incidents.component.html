@@ -125,6 +125,7 @@
               <span class="badge" [ngClass]="getStatusClass(incident.status)">
                 {{ getStatusLabel(incident.status) }}
               </span>
+              <div class="sla-cell"><app-sla-badge [incident]="incident" /></div>
             </td>
             <td>{{ incident.createdAtUtc | date:'mediumDate' }}</td>
             <td>
