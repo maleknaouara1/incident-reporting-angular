@@ -22,10 +22,12 @@ import { UserDirectoryEntry } from '../../../core/models/user.model';
 import { IncidentActionsComponent } from './incident-actions/incident-actions.component';
 import { IncidentKnowledgeComponent } from './incident-knowledge/incident-knowledge.component';
 import { SlaBadgeComponent } from '../../../shared/sla/sla-badge.component';
+import { IncidentMajorComponent } from './incident-major/incident-major.component';
+import { SYSTEM_USER_ID } from '../../../core/models/insights.model';
 
 @Component({
     selector: 'app-incident-details',
-    imports: [CommonModule, RouterLink, IncidentActionsComponent, IncidentKnowledgeComponent, SlaBadgeComponent],
+    imports: [CommonModule, RouterLink, IncidentActionsComponent, IncidentKnowledgeComponent, SlaBadgeComponent, IncidentMajorComponent],
     templateUrl: './incident-details.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './incident-details.component.scss'
@@ -72,7 +74,11 @@ export class IncidentDetailsComponent implements OnInit {
     [IncidentHistoryAction.ClassificationChanged]: 'Classification Corrected',
     [IncidentHistoryAction.DuplicateReported]: 'Reported Again',
     [IncidentHistoryAction.SlaBreached]: 'SLA Target Missed',
-    [IncidentHistoryAction.AutomationNote]: 'Automation'
+    [IncidentHistoryAction.AutomationNote]: 'Automation',
+    [IncidentHistoryAction.MajorIncidentDetected]: 'Major Incident Detected',
+    [IncidentHistoryAction.LinkedToMajorIncident]: 'Grouped',
+    [IncidentHistoryAction.DetachedFromMajorIncident]: 'Detached From Major Incident',
+    [IncidentHistoryAction.ResolvedWithMajorIncident]: 'Resolved With Major Incident'
   };
 
   ngOnInit(): void {
@@ -199,6 +205,9 @@ export class IncidentDetailsComponent implements OnInit {
     if (!userId) {
       return '';
     }
+    if (userId === SYSTEM_USER_ID) {
+      return 'System (detected automatically)';
+    }
     const name = this.userNames.get(userId);
     const you = userId === this.currentUserId;
     if (name) {
@@ -269,6 +278,10 @@ export class IncidentDetailsComponent implements OnInit {
         const status = IncidentStatus[value as keyof typeof IncidentStatus];
         return status ? STATUS_LABELS[status] : value;
       }
+      case IncidentHistoryAction.LinkedToMajorIncident:
+      case IncidentHistoryAction.DetachedFromMajorIncident:
+        // Ids of incidents: the description already names them
+        return '';
       case IncidentHistoryAction.SlaBreached:
         // The description already says which target was missed
         return value === 'response' ? 'Response target' : value === 'resolution' ? 'Resolution target' : value;
@@ -314,6 +327,10 @@ export class IncidentDetailsComponent implements OnInit {
       case IncidentHistoryAction.DuplicateReported: return 'action-comment';
       case IncidentHistoryAction.SlaBreached: return 'action-sla';
       case IncidentHistoryAction.AutomationNote: return 'action-ai';
+      case IncidentHistoryAction.MajorIncidentDetected: return 'action-sla';
+      case IncidentHistoryAction.LinkedToMajorIncident: return 'action-assigned';
+      case IncidentHistoryAction.DetachedFromMajorIncident: return 'action-assigned';
+      case IncidentHistoryAction.ResolvedWithMajorIncident: return 'action-created';
       default: return 'action-generic';
     }
   }

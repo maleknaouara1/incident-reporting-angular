@@ -1,0 +1,162 @@
+<div class="page-header">
+  <div>
+    <h1>📈 Insights</h1>
+    <p>What is happening: trends, recurring problems, waves of reports, and outside events that may explain them.</p>
+  </div>
+  <label class="period">
+    Period
+    <select [formControl]="period">
+      @for (days of periods; track days) {
+        <option [ngValue]="days">Last {{ days }} days</option>
+      }
+    </select>
+  </label>
+</div>
+
+@if (errorMessage) {
+  <p class="error">{{ errorMessage }}</p>
+}
+
+@if (watch && (watch.providerIncidents.length > 0 || watch.vulnerabilities.length > 0)) {
+  <section class="card watch">
+    <h2>🌐 Outside watch</h2>
+    <div class="watch-grid">
+      <div>
+        <h3>Provider incidents now</h3>
+        @if (watch.providerIncidents.length === 0) {
+          <p class="muted">No ongoing incident on the watched status pages.</p>
+        } @else {
+          <ul class="signals">
+            @for (s of watch.providerIncidents; track s.id) {
+              <li [class.relevant]="s.relevant">
+                <strong>{{ s.source }}</strong> · {{ s.title }}
+                <span class="meta">{{ s.severity }} · since {{ s.startedAtUtc | date:'short' }}@if (s.url) { · <a [href]="s.url" target="_blank" rel="noopener noreferrer">status page</a>}</span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <div>
+        <h3>Exploited vulnerabilities (30 days)</h3>
+        <ul class="signals">
+          @for (s of watch.vulnerabilities.slice(0, 8); track s.id) {
+            <li [class.relevant]="s.relevant">
+              @if (s.relevant) { <span class="tag danger">in your stack</span> }
+              @if (s.severity === 'ransomware') { <span class="tag">ransomware</span> }
+              <a [href]="s.url" target="_blank" rel="noopener noreferrer">{{ s.externalKey }}</a> {{ s.title }}
+              <span class="meta">added {{ s.startedAtUtc | date:'mediumDate' }}</span>
+            </li>
+          }
+        </ul>
+        <p class="muted small">
+          Watched technologies: {{ watch.technologyWatchlist.length ? watch.technologyWatchlist.join(', ') : 'none (set TECH_WATCHLIST)' }}
+        </p>
+      </div>
+    </div>
+  </section>
+}
+
+@if (isLoading && !trends) {
+  <p class="muted">Loading…</p>
+} @else if (trends) {
+  <div class="tiles">
+    <div class="tile">
+      <span class="tile-label">Reported</span>
+      <span class="tile-value">{{ trends.created }}</span>
+      <span class="tile-note">
+        @if (trends.createdChangePercent !== null) {
+          {{ trends.createdChangePercent > 0 ? '+' : '' }}{{ trends.createdChangePercent | number:'1.0-0' }}% vs previous {{ trends.days }} days
+        } @else { no previous data }
+      </span>
+    </div>
+    <div class="tile">
+      <span class="tile-label">Resolved</span>
+      <span class="tile-value">{{ trends.resolved }}</span>
+      <span class="tile-note">mean {{ trends.meanHoursToResolve === null ? '–' : (trends.meanHoursToResolve | number:'1.0-1') + ' h' }} to resolve</span>
+    </div>
+    <div class="tile">
+      <span class="tile-label">SLA response met</span>
+      <span class="tile-value">{{ trends.slaResponseCompliance === null ? '–' : (trends.slaResponseCompliance | percent:'1.0-0') }}</span>
+      <span class="tile-note">resolution met {{ trends.slaResolutionCompliance === null ? '–' : (trends.slaResolutionCompliance | percent:'1.0-0') }}</span>
+    </div>
+    <div class="tile" [class.alert]="trends.majorIncidents.length > 0">
+      <span class="tile-label">Major incidents</span>
+      <span class="tile-value">{{ trends.majorIncidents.length }}</span>
+      <span class="tile-note">waves of similar reports</span>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>Reported and resolved per day</h2>
+    <app-daily-chart [daily]="trends.daily" />
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Recurring problems</h2>
+      @if (trends.topics.length === 0) {
+        <p class="muted">No problem came back more than once in this period.</p>
+      } @else {
+        <ul class="topics">
+          @for (topic of trends.topics; track topic.label) {
+            <li>
+              <div class="topic-head">
+                <strong>{{ topic.label }}</strong>
+                <span class="count">{{ topic.count }} incidents</span>
+                @if (topic.emerging) { <span class="tag warn">emerging · {{ topic.recent }} this week</span> }
+              </div>
+              @for (example of topic.examples; track example.id) {
+                <a class="example" [routerLink]="['/incidents', example.id]">#{{ example.id.substring(0, 8) }} {{ example.title }}</a>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="card">
+      <h2>By category</h2>
+      <table>
+        <thead><tr><th>Category</th><th>Incidents</th><th>Previous</th><th>Change</th></tr></thead>
+        <tbody>
+          @for (row of trends.categories; track row.category) {
+            <tr>
+              <td>{{ categoryLabels[row.category] }}</td>
+              <td>{{ row.count }}</td>
+              <td>{{ row.previousCount }}</td>
+              <td [class.rising]="rising(row)">{{ change(row) }}@if (rising(row)) { ▲ }</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <h2 class="spaced">Time to resolve</h2>
+      <table>
+        <thead><tr><th>Priority</th><th>Resolved</th><th>Mean</th></tr></thead>
+        <tbody>
+          @for (row of trends.resolutionByPriority; track row.priority) {
+            <tr>
+              <td>{{ priorityLabels[row.priority] }}</td>
+              <td>{{ row.resolved }}</td>
+              <td>{{ row.meanHours === null ? '–' : (row.meanHours | number:'1.0-1') + ' h' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  @if (trends.majorIncidents.length > 0) {
+    <section class="card">
+      <h2>🔥 Major incidents</h2>
+      <ul class="majors">
+        @for (major of trends.majorIncidents; track major.id) {
+          <li>
+            <a [routerLink]="['/incidents', major.id]">{{ major.title }}</a>
+            <span class="meta">{{ priorityLabels[major.priority] }} · {{ statusLabels[major.status] }} · {{ major.createdAtUtc | date:'short' }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

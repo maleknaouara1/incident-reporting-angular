@@ -1,0 +1,51 @@
+<div class="chart-head">
+  <ul class="legend" aria-label="Legend">
+    <li><span class="swatch created"></span>Reported</li>
+    <li><span class="swatch resolved"></span>Resolved</li>
+  </ul>
+  <button type="button" class="link" (click)="showTable = !showTable">{{ showTable ? 'Show chart' : 'Show as table' }}</button>
+</div>
+
+@if (!showTable) {
+  <div class="plot">
+    <svg #svg [attr.viewBox]="'0 0 ' + width + ' ' + height" role="img"
+         aria-label="Incidents reported and resolved per day" (mousemove)="onMove($event, svg)" (mouseleave)="hover = null">
+      @for (tick of ticks; track tick) {
+        <line class="grid" [attr.x1]="pad.left" [attr.x2]="width - pad.right" [attr.y1]="y(tick)" [attr.y2]="y(tick)" />
+        <text class="axis" [attr.x]="pad.left - 6" [attr.y]="y(tick) + 4" text-anchor="end">{{ tick }}</text>
+      }
+      @for (day of daily; track day.date; let i = $index) {
+        @if (i % labelEvery === 0) {
+          <text class="axis" [attr.x]="x(i)" [attr.y]="height - 6" text-anchor="middle">{{ day.date | date:'d MMM' }}</text>
+        }
+      }
+      @if (hover !== null) {
+        <line class="crosshair" [attr.x1]="x(hover)" [attr.x2]="x(hover)" [attr.y1]="pad.top" [attr.y2]="height - pad.bottom" />
+      }
+      <path class="line created" [attr.d]="path(created)" />
+      <path class="line resolved" [attr.d]="path(resolved)" />
+      @if (hover !== null) {
+        <circle class="dot created" [attr.cx]="created[hover].x" [attr.cy]="created[hover].y" r="4.5" />
+        <circle class="dot resolved" [attr.cx]="resolved[hover].x" [attr.cy]="resolved[hover].y" r="4.5" />
+      }
+    </svg>
+    @if (hover !== null) {
+      <div class="tooltip" [style.left]="tooltipLeft" role="status">
+        <strong>{{ daily[hover].date | date:'EEE d MMM' }}</strong>
+        <span><span class="swatch created"></span>Reported {{ daily[hover].created }}</span>
+        <span><span class="swatch resolved"></span>Resolved {{ daily[hover].resolved }}</span>
+      </div>
+    }
+  </div>
+} @else {
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Day</th><th>Reported</th><th>Resolved</th></tr></thead>
+      <tbody>
+        @for (day of daily; track day.date) {
+          <tr><td>{{ day.date | date:'EEE d MMM' }}</td><td>{{ day.created }}</td><td>{{ day.resolved }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
