@@ -26,7 +26,9 @@ export enum IncidentCategory {
 // How the incident was reported
 export enum IncidentSource {
   Manual = 1,
-  Email = 2
+  Email = 2,
+  // Created by the application (a major incident grouping a wave of reports)
+  Detected = 3
 }
 
 export interface IncidentCommentDto {
@@ -44,6 +46,9 @@ export interface IncidentDto {
   status: IncidentStatus;
   category: IncidentCategory;
   source: IncidentSource;
+  // A major incident groups a wave of reports; a report points to it with parentIncidentId
+  isMajor?: boolean;
+  parentIncidentId?: string | null;
   createdByUserId: string;
   assignedToUserId: string | null;
   createdAtUtc: string;
@@ -73,7 +78,11 @@ export enum IncidentHistoryAction {
   ClassificationChanged = 7,
   DuplicateReported = 8,
   SlaBreached = 9,
-  AutomationNote = 10
+  AutomationNote = 10,
+  MajorIncidentDetected = 11,
+  LinkedToMajorIncident = 12,
+  DetachedFromMajorIncident = 13,
+  ResolvedWithMajorIncident = 14
 }
 
 export interface IncidentHistoryDto {
