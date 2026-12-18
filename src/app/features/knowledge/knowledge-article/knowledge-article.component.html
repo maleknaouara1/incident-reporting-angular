@@ -1,0 +1,74 @@
+<a routerLink="/knowledge" class="back-link">← Knowledge base</a>
+
+@if (isLoading) {
+  <p class="muted">Loading…</p>
+} @else if (isEditing) {
+  <form [formGroup]="form" (ngSubmit)="save()" class="card" novalidate>
+    <h1>{{ isNew ? 'New article' : 'Edit article' }}</h1>
+    @if (errorMessage) {
+      <p class="error" role="alert">{{ errorMessage }}</p>
+    }
+    <label for="article-title">Title</label>
+    <input id="article-title" formControlName="title" maxlength="200" placeholder="e.g. VPN: what to do when it stops working" />
+    @if (form.controls.title.touched && form.controls.title.invalid) {
+      <p class="error small">A title of 3 to 200 characters is required.</p>
+    }
+
+    <div class="row">
+      <div>
+        <label for="article-category">Category</label>
+        <select id="article-category" formControlName="category">
+          <option [ngValue]="null">General</option>
+          @for (option of categoryOptions; track option.value) {
+            <option [ngValue]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label for="article-visibility">Visible to</label>
+        <select id="article-visibility" formControlName="visibility">
+          @for (option of visibilityOptions; track option.value) {
+            <option [ngValue]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <label for="article-content">Content</label>
+    <textarea id="article-content" formControlName="content" rows="14" maxlength="20000"
+              placeholder="Symptoms, cause, step-by-step fix. Never put passwords or secrets here."></textarea>
+    @if (form.controls.content.touched && form.controls.content.invalid) {
+      <p class="error small">Content of 10 to 20,000 characters is required.</p>
+    }
+
+    <div class="actions">
+      <button type="button" class="btn" (click)="cancel()">Cancel</button>
+      <button type="submit" class="btn primary" [disabled]="isSaving">{{ isSaving ? 'Saving…' : 'Save' }}</button>
+    </div>
+  </form>
+} @else if (article) {
+  <article class="card">
+    <div class="article-head">
+      <h1>{{ article.title }}</h1>
+      @if (isStaff) {
+        <div class="actions">
+          <button type="button" class="btn" (click)="edit()">Edit</button>
+          <button type="button" class="btn danger" (click)="remove()">Delete</button>
+        </div>
+      }
+    </div>
+    <div class="meta">
+      <span class="tag">{{ categoryLabel(article.category) }}</span>
+      @if (isStaff) {
+        <span class="tag" [class.internal]="article.visibility === 2">{{ visibilityLabel(article.visibility) }}</span>
+      }
+      <span class="muted">Updated {{ (article.updatedAtUtc ?? article.createdAtUtc) | date:'medium' }}</span>
+    </div>
+    @if (errorMessage) {
+      <p class="error" role="alert">{{ errorMessage }}</p>
+    }
+    <div class="content">{{ article.content }}</div>
+  </article>
+} @else {
+  <p class="error">{{ errorMessage || 'Article not found.' }}</p>
+}

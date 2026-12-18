@@ -8,8 +8,10 @@ import {
   IncidentHistoryDto,
   CreateIncidentRequest,
   IncidentQuery,
-  IncidentStatus
+  IncidentStatus,
+  ReclassifyIncidentRequest
 } from '../models/incident.model';
+import { KnowledgeResultDto, ResolutionSuggestionDto } from '../models/knowledge.model';
 
 @Injectable({
   providedIn: 'root'
@@ -47,8 +49,31 @@ export class IncidentService {
   }
 
   // Staff only: the API accepts New→Assigned→InProgress→Resolved→Closed, one step at a time
-  updateStatus(id: string, status: IncidentStatus): Observable<ApiResponse<IncidentDto>> {
-    return this.http.put<ApiResponse<IncidentDto>>(`${this.baseUrl}/${id}/status`, { status });
+  // Resolution notes are kept when moving to Resolved and feed the knowledge base
+  updateStatus(id: string, status: IncidentStatus, resolutionNotes?: string): Observable<ApiResponse<IncidentDto>> {
+    const body = resolutionNotes ? { status, resolutionNotes } : { status };
+    return this.http.put<ApiResponse<IncidentDto>>(`${this.baseUrl}/${id}/status`, body);
+  }
+
+  // Staff only: corrections are also recorded to measure the AI triage
+  reclassify(id: string, request: ReclassifyIncidentRequest): Observable<ApiResponse<IncidentDto>> {
+    return this.http.put<ApiResponse<IncidentDto>>(`${this.baseUrl}/${id}/classification`, request);
+  }
+
+  // Past incidents about the same problem (Reporters only get their own)
+  getSimilar(id: string, maxResults = 5): Observable<ApiResponse<KnowledgeResultDto[]>> {
+    return this.http.get<ApiResponse<KnowledgeResultDto[]>>(`${this.baseUrl}/${id}/similar`, {
+      params: new HttpParams().set('maxResults', maxResults)
+    });
+  }
+
+  // Staff only: a resolution proposed from solved incidents and articles, with its sources
+  getSuggestion(id: string): Observable<ApiResponse<ResolutionSuggestionDto>> {
+    return this.http.get<ApiResponse<ResolutionSuggestionDto>>(`${this.baseUrl}/${id}/suggestion`);
+  }
+
+  sendSuggestionFeedback(id: string, decisionId: string, helpful: boolean): Observable<ApiResponse<boolean>> {
+    return this.http.post<ApiResponse<boolean>>(`${this.baseUrl}/${id}/suggestion/feedback`, { decisionId, helpful });
   }
 
   // Staff only; the API records the signed-in user as the author

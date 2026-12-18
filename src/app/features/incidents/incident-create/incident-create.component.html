@@ -112,6 +112,14 @@
     }
   </div>
 
+  @if (suggestions.length > 0) {
+    <aside class="self-service" aria-live="polite">
+      <h2>💡 Maybe already solved?</h2>
+      <p>These look like your problem. If one fixes it, no need to send the report.</p>
+      <app-knowledge-results [results]="suggestions" />
+    </aside>
+  }
+
   <div class="form-actions">
     <a routerLink="/incidents" class="cancel-btn">Cancel</a>
     <button type="submit" class="submit-btn" [disabled]="incidentForm.invalid || isSubmitting">

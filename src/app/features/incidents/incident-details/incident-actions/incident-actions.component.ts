@@ -3,13 +3,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { CATEGORY_LABELS, PRIORITY_LABELS, IncidentCategory, IncidentPriority, toOptions } from '../../../../core/models/incident.model';
 import { IncidentService } from '../../../../core/services/incident.service';
 import { AuthService, UserRole } from '../../../../core/services/auth.service';
 import { ApiResponse } from '../../../../core/models/api-response.model';
 import { UserDirectoryEntry } from '../../../../core/models/user.model';
 import { IncidentDto, IncidentStatus, NEXT_STATUS, STATUS_LABELS } from '../../../../core/models/incident.model';
 
-// Staff-only workflow panel: assign, advance status, comment
+// Staff-only workflow panel: assign, advance status (with resolution notes), reclassify, comment
 @Component({
   selector: 'app-incident-actions',
   imports: [ReactiveFormsModule],
@@ -23,7 +24,14 @@ export class IncidentActionsComponent {
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
 
-  @Input({ required: true }) incident!: IncidentDto;
+  @Input({ required: true })
+  set incident(value: IncidentDto) {
+    this._incident = value;
+    this.classificationForm.setValue({ category: value.category, priority: value.priority });
+  }
+  get incident(): IncidentDto {
+    return this._incident;
+  }
   // Engineers/Admins an Admin can assign to (empty for Engineers, who can only self-assign)
   @Input() assignees: UserDirectoryEntry[] = [];
   @Output() incidentChange = new EventEmitter<IncidentDto>();
@@ -35,6 +43,19 @@ export class IncidentActionsComponent {
   readonly commentForm = this.fb.nonNullable.group({
     message: ['', [Validators.required, Validators.maxLength(2000)]]
   });
+  // Optional, but what fixed it is what the knowledge base learns from
+  readonly resolutionForm = this.fb.nonNullable.group({
+    notes: ['', [Validators.maxLength(4000)]]
+  });
+  readonly classificationForm = this.fb.nonNullable.group({
+    category: [IncidentCategory.Other],
+    priority: [IncidentPriority.Medium]
+  });
+
+  readonly categoryOptions = toOptions(CATEGORY_LABELS);
+  readonly priorityOptions = toOptions(PRIORITY_LABELS);
+
+  private _incident!: IncidentDto;
 
   isBusy = false;
   errorMessage = '';
@@ -55,6 +76,15 @@ export class IncidentActionsComponent {
 
   get isAssignedToMe(): boolean {
     return !!this.userId && this.incident.assignedToUserId === this.userId;
+  }
+
+  get isResolving(): boolean {
+    return this.nextStatus === IncidentStatus.Resolved;
+  }
+
+  get classificationChanged(): boolean {
+    const { category, priority } = this.classificationForm.getRawValue();
+    return Number(category) !== this.incident.category || Number(priority) !== this.incident.priority;
   }
 
   get nextStatus(): IncidentStatus | undefined {
@@ -81,9 +111,27 @@ export class IncidentActionsComponent {
 
   advanceStatus(): void {
     const next = this.nextStatus;
-    if (next) {
+    if (!next) {
+      return;
+    }
+    if (next === IncidentStatus.Resolved) {
+      const notes = this.resolutionForm.getRawValue().notes.trim();
+      this.run(this.incidentService.updateStatus(this.incident.id, next, notes || undefined),
+        `Status moved to ${STATUS_LABELS[next]}.`, () => this.resolutionForm.reset());
+    } else {
       this.run(this.incidentService.updateStatus(this.incident.id, next), `Status moved to ${STATUS_LABELS[next]}.`);
     }
+  }
+
+  saveClassification(): void {
+    if (!this.classificationChanged) {
+      return;
+    }
+    const { category, priority } = this.classificationForm.getRawValue();
+    this.run(this.incidentService.reclassify(this.incident.id, {
+      category: Number(category) as IncidentCategory,
+      priority: Number(priority) as IncidentPriority
+    }), 'Classification updated.');
   }
 
   addComment(): void {
