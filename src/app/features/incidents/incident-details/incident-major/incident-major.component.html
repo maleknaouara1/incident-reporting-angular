@@ -1,0 +1,47 @@
+@if (hasContent) {
+  <section class="major-card" [class.is-major]="incident.isMajor">
+    @if (incident.isMajor) {
+      <h2>🔥 Major incident</h2>
+      <p class="lead">Several people reported the same problem. Resolving this incident resolves every report below.</p>
+      @if (isStaff && related) {
+        <h3>Grouped reports ({{ related.children.length }})</h3>
+        <ul class="list">
+          @for (child of related.children; track child.id) {
+            <li>
+              <a [routerLink]="['/incidents', child.id]">#{{ child.id.substring(0, 8) }} {{ child.title }}</a>
+              <span class="meta">{{ priorityLabels[child.priority] }} · {{ statusLabels[child.status] }} · {{ child.createdAtUtc | date:'shortTime' }}</span>
+            </li>
+          }
+        </ul>
+      }
+    } @else if (incident.parentIncidentId) {
+      <h2>🔥 Part of a major incident</h2>
+      @if (isStaff) {
+        <p class="lead">
+          Grouped with other reports of the same problem in
+          <a [routerLink]="['/incidents', incident.parentIncidentId]">major incident #{{ incident.parentIncidentId.substring(0, 8) }}</a>.
+          It will be resolved with it.
+        </p>
+        <button type="button" class="btn" (click)="detach()" [disabled]="isDetaching">Not the same problem: detach</button>
+        @if (errorMessage) { <p class="error">{{ errorMessage }}</p> }
+      } @else {
+        <p class="lead">Several people reported this problem. The team is handling it as one major incident, and your report will be resolved with it.</p>
+      }
+    }
+
+    @if (isStaff && related && related.externalSignals.length > 0) {
+      <h3>Possibly related outside events</h3>
+      <ul class="list">
+        @for (signal of related.externalSignals; track signal.id) {
+          <li>
+            <span>{{ signal.kind === ExternalSignalKind.Vulnerability ? '🛡️' : '🌐' }} <strong>{{ signal.source }}</strong>: {{ signal.title }}</span>
+            <span class="meta">
+              {{ signal.severity }} · since {{ signal.startedAtUtc | date:'short' }}{{ signal.resolvedAtUtc ? ' · resolved ' + (signal.resolvedAtUtc | date:'shortTime') : ' · ongoing' }}
+              @if (signal.url) { · <a [href]="signal.url" target="_blank" rel="noopener noreferrer">details</a> }
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

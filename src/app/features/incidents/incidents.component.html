@@ -109,11 +109,17 @@
             <td>#{{ incident.id.substring(0, 8) }}</td>
             <td class="incident-title">
               <strong>
+                @if (incident.isMajor) {
+                  <span class="major-badge" title="Major incident: groups several reports of the same problem">🔥 Major</span>
+                }
                 @if (incident.source === IncidentSource.Email) {
                   <span title="Reported by email" aria-label="Reported by email">📧 </span>
                 }
                 {{ incident.title }}
               </strong>
+              @if (incident.parentIncidentId) {
+                <span class="child-of">↳ part of major incident #{{ incident.parentIncidentId.substring(0, 8) }}</span>
+              }
               <span class="desc-preview">{{ incident.description }}</span>
             </td>
             <td>

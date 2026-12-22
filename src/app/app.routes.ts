@@ -67,6 +67,12 @@ export const routes: Routes = [
           .then(m => m.KnowledgeArticleComponent)
       },
       {
+        path: 'insights',
+        canActivate: [roleGuard(UserRole.Admin, UserRole.Engineer)],
+        loadComponent: () => import('./features/insights/insights.component')
+          .then(m => m.InsightsComponent)
+      },
+      {
         path: 'admin/automation',
         canActivate: [roleGuard(UserRole.Admin)],
         loadComponent: () => import('./features/admin/automation/automation.component')

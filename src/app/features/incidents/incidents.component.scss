@@ -322,3 +322,21 @@
 .sla-cell {
   margin-top: 0.3rem;
 }
+
+.major-badge {
+  display: inline-block;
+  margin-right: 0.35rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.child-of {
+  display: block;
+  font-size: 0.75rem;
+  color: #b45309;
+}
