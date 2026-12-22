@@ -104,6 +104,9 @@
         </section>
         <app-incident-major [incident]="incident" [isStaff]="isStaff" (incidentChange)="onIncidentChange($event)" />
         <app-incident-knowledge [incident]="incident" [isStaff]="isStaff" />
+        @if (isStaff) {
+          <app-incident-copilot [incident]="incident" (incidentChange)="onIncidentChange($event)" />
+        }
         <!-- Comments Section -->
         <section class="details-card comments-card">
           <div class="card-header border">

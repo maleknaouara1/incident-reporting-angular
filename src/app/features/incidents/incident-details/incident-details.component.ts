@@ -23,11 +23,12 @@ import { IncidentActionsComponent } from './incident-actions/incident-actions.co
 import { IncidentKnowledgeComponent } from './incident-knowledge/incident-knowledge.component';
 import { SlaBadgeComponent } from '../../../shared/sla/sla-badge.component';
 import { IncidentMajorComponent } from './incident-major/incident-major.component';
+import { IncidentCopilotComponent } from './incident-copilot/incident-copilot.component';
 import { SYSTEM_USER_ID } from '../../../core/models/insights.model';
 
 @Component({
     selector: 'app-incident-details',
-    imports: [CommonModule, RouterLink, IncidentActionsComponent, IncidentKnowledgeComponent, SlaBadgeComponent, IncidentMajorComponent],
+    imports: [CommonModule, RouterLink, IncidentActionsComponent, IncidentKnowledgeComponent, SlaBadgeComponent, IncidentMajorComponent, IncidentCopilotComponent],
     templateUrl: './incident-details.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './incident-details.component.scss'
