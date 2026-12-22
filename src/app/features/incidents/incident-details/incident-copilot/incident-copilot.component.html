@@ -1,0 +1,94 @@
+<section class="copilot-card">
+  <div class="card-head">
+    <h2>🤖 Copilot</h2>
+    <span class="hint">Looks things up and proposes; it never changes anything.</span>
+  </div>
+
+  @if (turns.length === 0) {
+    <div class="suggestions">
+      @for (s of suggestions; track s) {
+        <button type="button" class="chip" (click)="ask(s)" [disabled]="isAsking">{{ s }}</button>
+      }
+    </div>
+  }
+
+  <div class="conversation" aria-live="polite">
+    @for (turn of turns; track $index) {
+      @if (turn.role === 'user') {
+        <div class="bubble user">{{ turn.content }}</div>
+      } @else {
+        <div class="bubble assistant">
+          @if (turn.reply?.injectionWarning) {
+            <p class="warning">⚠ This report contains text aimed at the AI. Treat the answer with extra care.</p>
+          }
+          @if (turn.reply?.generatedBy === 'llm') {
+            <div class="ai-label">AI answer · check before acting · {{ turn.reply?.model }}</div>
+          }
+          <p class="answer">{{ turn.content }}</p>
+          @if (turn.reply?.toolsUsed?.length) {
+            <div class="tools">
+              @for (tool of turn.reply!.toolsUsed; track tool) { <span class="tool">🔎 {{ toolLabel(tool) }}</span> }
+            </div>
+          }
+          @if (turn.reply?.sources?.length) {
+            <div class="sources">
+              Sources:
+              @for (source of turn.reply!.sources; track source.id) {
+                <a [routerLink]="source.type === 'article' ? ['/knowledge', source.id] : ['/incidents', source.id]">
+                  {{ source.type === 'article' ? '📘' : '🗂️' }} {{ source.title }}
+                </a>
+              }
+            </div>
+          }
+        </div>
+      }
+    }
+    @if (isAsking) {
+      <div class="bubble assistant muted">Looking things up…</div>
+    }
+  </div>
+
+  @if (errorMessage) {
+    <p class="error" role="alert">{{ errorMessage }}</p>
+  }
+
+  <div class="ask">
+    <textarea [(ngModel)]="question" rows="2" maxlength="2000" placeholder="Ask about this incident… (Enter to send)"
+              aria-label="Question for the copilot" (keydown)="onKeydown($event)"></textarea>
+    <button type="button" class="btn primary" (click)="ask()" [disabled]="isAsking || !question.trim()">Ask</button>
+  </div>
+
+  <h3>Drafts</h3>
+  <div class="draft-actions">
+    <button type="button" class="btn" (click)="makeDraft('reply')" [disabled]="isDrafting">✉️ Draft a reply to the reporter</button>
+    @if (isResolved) {
+      <button type="button" class="btn" (click)="makeDraft('postmortem')" [disabled]="isDrafting">📝 Draft a post-mortem</button>
+    }
+  </div>
+  @if (isDrafting) {
+    <p class="muted">Preparing the draft…</p>
+  }
+  @if (draftMessage) {
+    <p class="notice" role="status">
+      {{ draftMessage }}
+      @if (savedArticleId) { <a [routerLink]="['/knowledge', savedArticleId]">Open the article</a> }
+    </p>
+  }
+  @if (draft) {
+    <div class="draft">
+      <div class="ai-label">
+        {{ draft.generatedBy === 'llm' ? 'Written by ' + draft.model + ' from the incident facts' : 'Template filled with the incident data' }} · edit before using
+      </div>
+      <textarea [(ngModel)]="draftText" [rows]="draft.kind === 'postmortem' ? 18 : 8" aria-label="Draft"></textarea>
+      <div class="draft-buttons">
+        <button type="button" class="btn" (click)="discardDraft()">Discard</button>
+        @if (draft.kind === 'reply') {
+          <span class="count" [class.over]="draftText.length > 2000">{{ draftText.length }}/2000</span>
+          <button type="button" class="btn primary" (click)="postReply()" [disabled]="isSaving || !draftText.trim() || draftText.length > 2000">Post as comment</button>
+        } @else {
+          <button type="button" class="btn primary" (click)="savePostmortem()" [disabled]="isSaving || draftText.trim().length < 10">Save to knowledge base</button>
+        }
+      </div>
+    </div>
+  }
+</section>
