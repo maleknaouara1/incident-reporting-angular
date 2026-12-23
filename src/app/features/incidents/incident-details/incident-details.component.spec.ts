@@ -1,4 +1,6 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { Subject } from 'rxjs';
+import { IncidentChange, LiveUpdatesService } from '../../../core/services/live-updates.service';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -128,4 +130,35 @@ describe('IncidentDetailsComponent user directory', () => {
     http.expectNone(DIRECTORY_URL);
     expect(component.userLabel(ENGINEER)).toBe('User #aa791027');
   });
+});
+
+describe('IncidentDetailsComponent live updates', () => {
+  const ID = '22222222-2222-2222-2222-222222222222';
+
+  afterEach(() => localStorage.clear());
+
+  it('reloads in place when this incident changes, and ignores the others', fakeAsync(() => {
+    localStorage.setItem('auth_session', JSON.stringify({ userId: ME, fullName: 'Me', email: 'me@test.test', role: 1, accessToken: 'a', expiresAtUtc: new Date(Date.now() + 3_600_000).toISOString() }));
+    const incidentChanged$ = new Subject<IncidentChange>();
+    TestBed.configureTestingModule({
+      imports: [IncidentDetailsComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: LiveUpdatesService, useValue: { incidentChanged$ } }]
+    });
+    const component = TestBed.createComponent(IncidentDetailsComponent).componentInstance;
+    component.ngOnInit();
+    component.incidentId = ID;
+    component.incident = { id: ID, title: 'Old' } as typeof component.incident;
+    const http = TestBed.inject(HttpTestingController);
+
+    incidentChanged$.next({ id: ME, isNew: false });
+    tick(500);
+    http.expectNone(`${API_BASE_URL}/api/incidents/${ID}`);
+
+    incidentChanged$.next({ id: ID, isNew: false });
+    incidentChanged$.next({ id: ID, isNew: false });
+    tick(500);
+    expect(component.isLoadingIncident).toBeFalse();
+    http.expectOne(`${API_BASE_URL}/api/incidents/${ID}`).flush({ success: true, data: { id: ID, title: 'New' } });
+    expect(component.incident!.title).toBe('New');
+  }));
 });

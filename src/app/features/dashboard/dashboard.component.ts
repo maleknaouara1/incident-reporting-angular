@@ -1,12 +1,13 @@
 import { Component, OnInit, inject, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { auditTime, map } from 'rxjs/operators';
 import { IncidentService } from '../../core/services/incident.service';
 import { IncidentStatus, IncidentPriority, IncidentQuery } from '../../core/models/incident.model';
 
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/services/auth.service';
+import { LiveUpdatesService } from '../../core/services/live-updates.service';
 
 @Component({
     selector: 'app-dashboard',
@@ -18,6 +19,8 @@ import { AuthService } from '../../core/services/auth.service';
 export class DashboardComponent implements OnInit {
   private incidentService = inject(IncidentService);
   private destroyRef = inject(DestroyRef);
+
+  private live = inject(LiveUpdatesService);
 
   readonly isStaff = inject(AuthService).isStaff();
 
@@ -31,6 +34,9 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadStats();
+    this.live.incidentChanged$
+      .pipe(auditTime(1000), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.loadStats(true));
   }
 
   // Each metric is a filtered query that only reads totalCount, so counts stay exact past one page
@@ -45,9 +51,11 @@ export class DashboardComponent implements OnInit {
     );
   }
 
-  loadStats(): void {
-    this.isLoading = true;
-    this.errorMessage = '';
+  loadStats(quiet = false): void {
+    if (!quiet) {
+      this.isLoading = true;
+      this.errorMessage = '';
+    }
 
     forkJoin({
       total: this.count({}),
@@ -59,12 +67,17 @@ export class DashboardComponent implements OnInit {
       .subscribe({
         next: (stats) => {
           this.isLoading = false;
+          this.errorMessage = '';
           this.totalIncidents = stats.total;
           this.openIncidents = stats.open;
           this.inProgressIncidents = stats.inProgress;
           this.criticalIncidents = stats.critical;
         },
         error: (err: HttpErrorResponse | Error) => {
+          // A failed background refresh keeps the numbers on screen
+          if (quiet && !this.isLoading) {
+            return;
+          }
           this.isLoading = false;
           if (err instanceof HttpErrorResponse) {
             this.errorMessage = err.status === 0

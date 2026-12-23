@@ -6,4 +6,8 @@ dist/
 .claude/
 .vscode/
 coverage/
+e2e/
+playwright.config.ts
+test-results/
+playwright-report/
 **/*.spec.ts
