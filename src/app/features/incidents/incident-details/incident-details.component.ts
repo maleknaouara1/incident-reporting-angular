@@ -24,11 +24,14 @@ import { IncidentKnowledgeComponent } from './incident-knowledge/incident-knowle
 import { SlaBadgeComponent } from '../../../shared/sla/sla-badge.component';
 import { IncidentMajorComponent } from './incident-major/incident-major.component';
 import { IncidentCopilotComponent } from './incident-copilot/incident-copilot.component';
-import { SYSTEM_USER_ID } from '../../../core/models/insights.model';
+import { FORMER_USER_ID, SYSTEM_USER_ID } from '../../../core/models/insights.model';
+import { auditTime, filter } from 'rxjs/operators';
+import { LiveUpdatesService } from '../../../core/services/live-updates.service';
+import { IncidentRegulatoryComponent } from './incident-regulatory/incident-regulatory.component';
 
 @Component({
     selector: 'app-incident-details',
-    imports: [CommonModule, RouterLink, IncidentActionsComponent, IncidentKnowledgeComponent, SlaBadgeComponent, IncidentMajorComponent, IncidentCopilotComponent],
+    imports: [CommonModule, RouterLink, IncidentActionsComponent, IncidentKnowledgeComponent, SlaBadgeComponent, IncidentMajorComponent, IncidentCopilotComponent, IncidentRegulatoryComponent],
     templateUrl: './incident-details.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './incident-details.component.scss'
@@ -43,6 +46,7 @@ export class IncidentDetailsComponent implements OnInit {
 
   private authService = inject(AuthService);
   private userService = inject(UserService);
+  private live = inject(LiveUpdatesService);
 
   // Workflow actions and the audit timeline API are restricted to Admin/Engineer
   readonly isStaff = this.authService.isStaff();
@@ -79,7 +83,9 @@ export class IncidentDetailsComponent implements OnInit {
     [IncidentHistoryAction.MajorIncidentDetected]: 'Major Incident Detected',
     [IncidentHistoryAction.LinkedToMajorIncident]: 'Grouped',
     [IncidentHistoryAction.DetachedFromMajorIncident]: 'Detached From Major Incident',
-    [IncidentHistoryAction.ResolvedWithMajorIncident]: 'Resolved With Major Incident'
+    [IncidentHistoryAction.ResolvedWithMajorIncident]: 'Resolved With Major Incident',
+    [IncidentHistoryAction.RegulatoryStep]: 'NIS2',
+    [IncidentHistoryAction.PersonalDataMasked]: 'Personal Data Masked'
   };
 
   ngOnInit(): void {
@@ -92,6 +98,31 @@ export class IncidentDetailsComponent implements OnInit {
         this.incidentId = params.get('id');
         this.validateAndLoad();
       });
+
+    this.live.incidentChanged$
+      .pipe(filter(change => change.id === this.incident?.id), auditTime(500), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refresh());
+  }
+
+  // Someone else changed this incident: update it in place, keeping what is being typed
+  private refresh(): void {
+    const id = this.incident?.id;
+    if (!id) {
+      return;
+    }
+    this.incidentService.getById(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          if (response.data && response.data.id === this.incidentId) {
+            this.incident = response.data;
+          }
+        },
+        error: () => {}
+      });
+    if (this.canViewTimeline) {
+      this.loadTimeline(id, true);
+    }
   }
 
   validateAndLoad(): void {
@@ -150,8 +181,8 @@ export class IncidentDetailsComponent implements OnInit {
       });
   }
 
-  loadTimeline(id: string): void {
-    this.isLoadingTimeline = true;
+  loadTimeline(id: string, quiet = false): void {
+    this.isLoadingTimeline = !quiet;
     this.timelineErrorMessage = '';
 
     this.incidentService.getTimeline(id)
@@ -208,6 +239,9 @@ export class IncidentDetailsComponent implements OnInit {
     }
     if (userId === SYSTEM_USER_ID) {
       return 'System (detected automatically)';
+    }
+    if (userId === FORMER_USER_ID) {
+      return 'Former user';
     }
     const name = this.userNames.get(userId);
     const you = userId === this.currentUserId;
@@ -332,6 +366,7 @@ export class IncidentDetailsComponent implements OnInit {
       case IncidentHistoryAction.LinkedToMajorIncident: return 'action-assigned';
       case IncidentHistoryAction.DetachedFromMajorIncident: return 'action-assigned';
       case IncidentHistoryAction.ResolvedWithMajorIncident: return 'action-created';
+      case IncidentHistoryAction.RegulatoryStep: return 'action-sla';
       default: return 'action-generic';
     }
   }

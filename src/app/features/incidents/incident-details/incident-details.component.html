@@ -103,6 +103,9 @@
           </div>
         </section>
         <app-incident-major [incident]="incident" [isStaff]="isStaff" (incidentChange)="onIncidentChange($event)" />
+        @if (isStaff) {
+          <app-incident-regulatory [incident]="incident" (changed)="loadTimeline(incident.id, true)" />
+        }
         <app-incident-knowledge [incident]="incident" [isStaff]="isStaff" />
         @if (isStaff) {
           <app-incident-copilot [incident]="incident" (incidentChange)="onIncidentChange($event)" />

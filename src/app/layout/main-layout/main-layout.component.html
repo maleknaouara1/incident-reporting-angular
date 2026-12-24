@@ -46,10 +46,15 @@
     <header class="header">
       <h2 class="page-title">AI Incident Reporting System</h2>
       <div class="user-profile">
+        @if (isLive$ | async) {
+          <span class="live" title="This page updates by itself">● Live</span>
+        }
+        @if (exportError) { <span class="export-error" role="alert">{{ exportError }}</span> }
         @if (userName) {
           <span class="user-name">{{ userName }}</span>
         }
         <span class="user-badge">{{ roleLabel }}</span>
+        <button type="button" class="logout-btn" (click)="downloadMyData()" title="Download the personal data held about you">My data</button>
         <button class="logout-btn" (click)="onLogout()">Logout</button>
       </div>
     </header>

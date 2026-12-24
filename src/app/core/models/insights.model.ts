@@ -2,6 +2,9 @@ import { IncidentCategory, IncidentPriority, IncidentStatus } from './incident.m
 
 export const SYSTEM_USER_ID = '00000000-0000-0000-0000-000000000000';
 
+// Replaces the author of incidents masked by the retention policy
+export const FORMER_USER_ID = 'ffffffff-ffff-ffff-ffff-ffffffffffff';
+
 export enum ExternalSignalKind {
   ProviderStatus = 1,
   Vulnerability = 2

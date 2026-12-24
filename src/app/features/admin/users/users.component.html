@@ -11,6 +11,20 @@
     <button type="button" class="btn" (click)="load()">Retry</button>
   </div>
 } @else {
+  @if (erasing; as user) {
+    <section class="panel danger-panel" role="alertdialog" aria-labelledby="erase-title">
+      <h2 id="erase-title">Erase {{ user.fullName }}?</h2>
+      <p>The account is closed, this name and email are masked in every incident, and the files they sent are deleted. Incidents stay, attributed to "Former user". <strong>This cannot be undone.</strong></p>
+      <label>Type {{ user.email }} to confirm
+        <input type="email" name="confirmEmail" autocomplete="off" [(ngModel)]="confirmEmail" />
+      </label>
+      <div class="row-actions">
+        <button type="button" class="btn danger" [disabled]="!canErase" (click)="erase()">Erase for good</button>
+        <button type="button" class="btn" [disabled]="!!savingUserId" (click)="erasing = null">Cancel</button>
+      </div>
+    </section>
+  }
+
   <div class="table-container">
     <table class="users-table">
       <thead>
@@ -35,7 +49,7 @@
             </td>
             <td>{{ user.email }}</td>
             <td>
-              @if (isSelf) {
+              @if (isSelf || isErased(user)) {
                 {{ roleLabel(user.role) }}
               } @else {
                 <select [value]="user.role" [disabled]="isSaving"
@@ -48,7 +62,7 @@
               }
             </td>
             <td>
-              @if (isEngineer(user)) {
+              @if (isEngineer(user) && !isErased(user)) {
                 <div class="chips" role="group" [attr.aria-label]="'Specialties of ' + user.fullName">
                   @for (c of categories; track c.value) {
                     <button type="button" class="chip" [class.on]="hasSpecialty(user, c.value)"
@@ -64,8 +78,10 @@
               <span class="status" [class.active]="user.isActive">{{ user.isActive ? 'Active' : 'Inactive' }}</span>
             </td>
             <td>{{ user.createdAtUtc | date:'mediumDate' }}</td>
-            <td class="row-actions">
-              @if (!isSelf) {
+            <td class="row-buttons">
+              @if (!isSelf && !isErased(user)) {
+                <button type="button" class="btn" [disabled]="isSaving" (click)="exportData(user)">Export data</button>
+                <button type="button" class="btn danger" [disabled]="isSaving" (click)="askErase(user)">Erase</button>
                 <button type="button" class="btn" [class.danger]="user.isActive" [disabled]="isSaving" (click)="toggleActive(user)">
                   {{ user.isActive ? 'Deactivate' : 'Activate' }}
                 </button>
@@ -79,4 +95,21 @@
       </tbody>
     </table>
   </div>
+
+  <section class="panel">
+    <h2>Personal data retention</h2>
+    @if (retention && retention.retentionMonths > 0) {
+      <p>Incidents resolved or closed for more than {{ retention.retentionMonths }} months lose their personal data and files every day.</p>
+    } @else {
+      <p>Off: incidents are kept as they are. Your server administrator turns it on with RETENTION_MONTHS.</p>
+    }
+    <label>Count the incidents finished for more than
+      <span><input type="number" name="months" min="1" max="240" [(ngModel)]="previewMonths" /> months</span>
+    </label>
+    <div class="row-actions">
+      <button type="button" class="btn" (click)="runPreview()">Preview</button>
+      @if (preview) { <span role="status">{{ preview.incidents }} incident(s) and {{ preview.files }} file(s) would be affected. Nothing was changed.</span> }
+      @if (privacyError) { <span class="row-message error">{{ privacyError }}</span> }
+    </div>
+  </section>
 }

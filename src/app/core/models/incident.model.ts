@@ -82,7 +82,9 @@ export enum IncidentHistoryAction {
   MajorIncidentDetected = 11,
   LinkedToMajorIncident = 12,
   DetachedFromMajorIncident = 13,
-  ResolvedWithMajorIncident = 14
+  ResolvedWithMajorIncident = 14,
+  RegulatoryStep = 15,
+  PersonalDataMasked = 16
 }
 
 export interface IncidentHistoryDto {

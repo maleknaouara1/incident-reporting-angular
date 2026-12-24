@@ -3,7 +3,7 @@ import { SlaBadgeComponent } from '../../shared/sla/sla-badge.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { debounceTime, distinctUntilChanged, map } from 'rxjs/operators';
+import { auditTime, debounceTime, distinctUntilChanged, map } from 'rxjs/operators';
 import { IncidentService } from '../../core/services/incident.service';
 import {
   IncidentDto,
@@ -18,9 +18,11 @@ import {
   IncidentSource,
   toOptions
 } from '../../core/models/incident.model';
+import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/services/auth.service';
+import { LiveUpdatesService } from '../../core/services/live-updates.service';
 
 const PAGE_SIZE = 20;
 const SORT_FIELDS: IncidentSortField[] = ['createdAtUtc', 'updatedAtUtc', 'priority', 'status', 'title'];
@@ -45,6 +47,9 @@ export class IncidentsComponent implements OnInit {
   readonly isStaff = this.authService.isStaff();
   private readonly userId = this.authService.getUserId();
 
+  private live = inject(LiveUpdatesService);
+
+  private request?: Subscription;
   incidents: IncidentDto[] = [];
   isLoading: boolean = false;
   errorMessage: string = '';
@@ -79,6 +84,11 @@ export class IncidentsComponent implements OnInit {
     this.filters.controls.search.valueChanges
       .pipe(debounceTime(350), map(v => v.trim()), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.applyFilters());
+
+    // A burst of changes causes one reload; the list stays on screen meanwhile
+    this.live.incidentChanged$
+      .pipe(auditTime(500), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.loadIncidents(true));
   }
 
   applyFilters(page = 1): void {
@@ -113,11 +123,15 @@ export class IncidentsComponent implements OnInit {
     }
   }
 
-  loadIncidents(): void {
-    this.isLoading = true;
-    this.errorMessage = '';
+  loadIncidents(quiet = false): void {
+    if (!quiet) {
+      this.isLoading = true;
+      this.errorMessage = '';
+    }
 
-    this.incidentService.getAll(this.buildQuery())
+    // A newer request (page, filter) makes older answers obsolete
+    this.request?.unsubscribe();
+    this.request = this.incidentService.getAll(this.buildQuery())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
@@ -126,11 +140,16 @@ export class IncidentsComponent implements OnInit {
             this.incidents = response.data.items;
             this.totalCount = response.data.totalCount;
             this.totalPages = response.data.totalPages;
+            this.errorMessage = '';
           } else {
             this.errorMessage = response.message || 'Failed to load incidents.';
           }
         },
         error: (err: HttpErrorResponse) => {
+          // A failed background refresh keeps what is on screen
+          if (quiet && !this.isLoading) {
+            return;
+          }
           this.isLoading = false;
           if (err.status === 0) {
             this.errorMessage = 'Could not connect to the backend server. Please verify the API is running.';

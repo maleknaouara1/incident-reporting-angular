@@ -1,0 +1,79 @@
+@if (visible) {
+  <section class="card" [class.active]="active">
+    <h2>⚖️ NIS2 reporting</h2>
+
+    @if (active && regulatoryCase; as c) {
+      <p class="lead">Significant incident, known since {{ c.awareAtUtc | date:'medium' }}. {{ c.reason }}</p>
+      <ul class="steps">
+        @for (step of c.steps; track step.step) {
+          @let state = status(step);
+          <li>
+            <div>
+              <strong>{{ labels[step.step] }}</strong>
+              <span class="meta">
+                @if (step.sentAtUtc) {
+                  Sent {{ step.sentAtUtc | date:'medium' }}@if (step.reference) { · ref. {{ step.reference }} }
+                } @else {
+                  Due {{ step.dueAtUtc | date:'medium' }}
+                }
+              </span>
+            </div>
+            <span class="state" [class]="'state ' + state.tone">{{ state.text }}</span>
+          </li>
+        }
+      </ul>
+
+      @if (nextStep; as next) {
+        <div class="form">
+          <p class="hint">Send it on your authority's website first, then record it here.</p>
+          <label>Reference given by the authority (optional)
+            <input type="text" maxlength="200" [(ngModel)]="reference" name="reference" />
+          </label>
+          <label>Sent at (empty = now)
+            <input type="datetime-local" [(ngModel)]="sentAt" name="sentAt" />
+          </label>
+          <div class="actions">
+            @for (step of c.steps; track step.step) {
+              @if (canRecord(step)) {
+                <button type="button" class="btn" [class.primary]="step.step === next.step" [disabled]="isSaving" (click)="record(step.step)">Record: {{ labels[step.step] }}</button>
+              }
+            }
+          </div>
+        </div>
+      } @else {
+        <p class="lead">Every step is recorded.</p>
+      }
+
+      @if (isAdmin && !isWithdrawing) {
+        <button type="button" class="link" (click)="isWithdrawing = true">Not significant after all</button>
+      }
+    } @else if (!isDeclaring) {
+      @if (regulatoryCase?.withdrawnAtUtc) {
+        <p class="lead">Declaration withdrawn {{ regulatoryCase?.withdrawnAtUtc | date:'medium' }}: {{ regulatoryCase?.withdrawnReason }}</p>
+      } @else {
+        <p class="lead">Serious disruption, financial loss or harm to other people? A significant incident must be reported within 24 hours by organisations covered by NIS2.</p>
+      }
+      <button type="button" class="btn" (click)="openDeclaration()">Declare significant</button>
+    }
+
+    @if (isDeclaring || isWithdrawing) {
+      <div class="form">
+        <label>{{ isDeclaring ? 'Why is it significant?' : 'Why is it not significant?' }}
+          <textarea rows="2" maxlength="1000" [(ngModel)]="reason" name="reason"></textarea>
+        </label>
+        @if (isDeclaring) {
+          <label>Known since (empty = now)
+            <input type="datetime-local" [(ngModel)]="awareAt" name="awareAt" />
+          </label>
+        }
+        <div class="actions">
+          <button type="button" class="btn primary" [disabled]="isSaving || reason.trim().length < 5" (click)="isDeclaring ? declare() : withdraw()">
+            {{ isDeclaring ? 'Start the deadlines' : 'Withdraw the declaration' }}
+          </button>
+          <button type="button" class="btn" [disabled]="isSaving" (click)="closeForms()">Cancel</button>
+        </div>
+      </div>
+    }
+    @if (errorMessage) { <p class="error" role="alert">{{ errorMessage }}</p> }
+  </section>
+}

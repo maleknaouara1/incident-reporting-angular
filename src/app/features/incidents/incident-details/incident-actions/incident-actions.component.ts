@@ -26,8 +26,12 @@ export class IncidentActionsComponent {
 
   @Input({ required: true })
   set incident(value: IncidentDto) {
+    const previous = this._incident as IncidentDto | undefined;
     this._incident = value;
-    this.classificationForm.setValue({ category: value.category, priority: value.priority });
+    // A live update (a comment, a status) must not undo a classification being chosen
+    if (previous?.id !== value.id || previous.category !== value.category || previous.priority !== value.priority) {
+      this.classificationForm.setValue({ category: value.category, priority: value.priority });
+    }
   }
   get incident(): IncidentDto {
     return this._incident;

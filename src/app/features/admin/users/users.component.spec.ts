@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { UsersComponent } from './users.component';
 import { UserService } from '../../../core/services/user.service';
+import { PrivacyService } from '../../../core/services/privacy.service';
 import { UserRole } from '../../../core/services/auth.service';
 import { UserSummaryDto } from '../../../core/models/user.model';
 import { IncidentCategory } from '../../../core/models/incident.model';
@@ -14,6 +15,7 @@ const user = (id: string, role: UserRole, specialties: IncidentCategory[] = []):
 describe('UsersComponent specialties', () => {
   let fixture: ComponentFixture<UsersComponent>;
   let service: jasmine.SpyObj<UserService>;
+  let privacy: jasmine.SpyObj<PrivacyService>;
 
   const chips = (row: number) => [...(fixture.nativeElement as HTMLElement)
     .querySelectorAll('tbody tr')[row].querySelectorAll<HTMLButtonElement>('.chip')];
@@ -28,9 +30,11 @@ describe('UsersComponent specialties', () => {
       success: true, message: '', errors: null,
       data: [user('eric', UserRole.Engineer, [IncidentCategory.Network]), user('rita', UserRole.Reporter)]
     }));
+    privacy = jasmine.createSpyObj<PrivacyService>('PrivacyService', ['previewRetention', 'erase', 'exportUser']);
+    privacy.previewRetention.and.returnValue(of({ success: true, message: '', errors: null, data: { retentionMonths: 0, cutoffUtc: null, incidents: 0, files: 0 } }));
     TestBed.configureTestingModule({
       imports: [UsersComponent],
-      providers: [{ provide: UserService, useValue: service }]
+      providers: [{ provide: UserService, useValue: service }, { provide: PrivacyService, useValue: privacy }]
     });
     fixture = TestBed.createComponent(UsersComponent);
     fixture.detectChanges();
@@ -63,5 +67,23 @@ describe('UsersComponent specialties', () => {
     chips(0).find(c => c.textContent!.trim() === 'Network')!.click();
 
     expect(service.setSpecialties).toHaveBeenCalledWith('eric', []);
+  });
+
+  it('erases an account only once its email is typed', () => {
+    privacy.erase.and.returnValue(of({ success: true, message: '', errors: null, data: { incidentsMasked: 2, commentsMasked: 0, filesDeleted: 1 } }));
+    const c = fixture.componentInstance;
+    c.askErase(c.users[1]);
+    c.confirmEmail = 'someone@test.test';
+    c.erase();
+    expect(privacy.erase).not.toHaveBeenCalled();
+
+    c.confirmEmail = ' RITA@test.test ';
+    c.erase();
+    fixture.detectChanges();
+    expect(privacy.erase).toHaveBeenCalledTimes(1);
+    const row = (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')[1];
+    expect(row.textContent).toContain('Former user');
+    expect(row.textContent).toContain('2 incident(s) masked');
+    expect([...row.querySelectorAll('button')].length).toBe(0);
   });
 });

@@ -87,6 +87,13 @@
   gap: 0.75rem;
 }
 
+.row-buttons {
+  white-space: nowrap;
+
+  .btn { margin-right: 0.5rem; }
+  .row-message { display: block; white-space: normal; margin-top: 0.35rem; }
+}
+
 .row-message {
   font-size: 0.8rem;
   color: #166534;
@@ -181,4 +188,21 @@
 
 .muted {
   color: #94a3b8;
+}
+
+.panel {
+  margin-top: 1.5rem;
+  padding: 1.25rem 1.5rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  color: #334155;
+
+  &.danger-panel { margin: 0 0 1.5rem; border-color: #fca5a5; }
+  h2 { margin: 0 0 0.4rem; font-size: 1.05rem; color: #0f172a; }
+  p { margin: 0 0 0.75rem; }
+  label { display: grid; gap: 0.3rem; margin-bottom: 0.75rem; font-size: 0.85rem; font-weight: 600; }
+  input { padding: 0.4rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; font-weight: 400; }
+  input[type='email'] { max-width: 360px; }
+  input[type='number'] { width: 5rem; }
 }
