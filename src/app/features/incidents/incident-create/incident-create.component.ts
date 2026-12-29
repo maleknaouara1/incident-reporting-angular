@@ -33,8 +33,9 @@ export class IncidentCreateComponent implements OnInit {
   incidentForm = this.fb.group({
     title: ['', [Validators.required, Validators.maxLength(200)]],
     description: ['', [Validators.required, Validators.maxLength(4000)]],
-    category: ['', [Validators.required]],
-    priority: ['', [Validators.required]]
+    // Empty: the AI triage decides
+    category: [''],
+    priority: ['']
   });
 
   isSubmitting: boolean = false;
@@ -88,8 +89,8 @@ export class IncidentCreateComponent implements OnInit {
     const requestBody: CreateIncidentRequest = {
       title: (formVal.title || '').trim(),
       description: (formVal.description || '').trim(),
-      category: Number(formVal.category) as IncidentCategory,
-      priority: Number(formVal.priority) as IncidentPriority
+      category: formVal.category ? Number(formVal.category) as IncidentCategory : null,
+      priority: formVal.priority ? Number(formVal.priority) as IncidentPriority : null
     };
 
     this.incidentService.create(requestBody)

@@ -101,8 +101,9 @@ export interface IncidentHistoryDto {
 export interface CreateIncidentRequest {
   title: string;
   description: string;
-  priority: IncidentPriority;
-  category: IncidentCategory;
+  // null: the AI triage decides
+  priority: IncidentPriority | null;
+  category: IncidentCategory | null;
 }
 
 // Staff correction of the AI / reporter classification

@@ -161,7 +161,8 @@
               <span class="meta-label">Assigned Engineer:</span>
               @if (incident.assignedToUserId) {
                 <span class="meta-value" [title]="incident.assignedToUserId">
-                  {{ userLabel(incident.assignedToUserId) }}
+                  <!-- Reporters cannot read the staff directory: an id would mean nothing to them -->
+                  {{ isStaff ? userLabel(incident.assignedToUserId) : 'Support engineer' }}
                 </span>
               } @else {
                 <span class="fallback-text">Not assigned</span>

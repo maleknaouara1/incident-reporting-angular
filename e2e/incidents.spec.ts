@@ -19,8 +19,6 @@ test('an incident goes from report to resolution, and both sides see it live', a
 
   await user.goto('/incidents/create');
   await user.getByLabel('Title').fill(title);
-  await user.getByLabel('Category').selectOption({ label: 'Access' });
-  await user.getByLabel('Priority').selectOption({ label: 'Medium' });
   await user.getByLabel('Description').fill('The badge reader of the north door shows a red light since 9 am.');
   await user.getByRole('button', { name: 'Submit Incident' }).click();
 
@@ -36,7 +34,13 @@ test('an incident goes from report to resolution, and both sides see it live', a
   // Reporters get no staff tools
   await expect(user.getByRole('heading', { name: 'Workflow' })).toHaveCount(0);
 
-  await staff.getByRole('button', { name: 'Assign to me' }).click();
+  // Classified and assigned on its own, to this Engineer unless a less busy one exists
+  await expect(user.locator('.meta-row', { hasText: 'Category:' })).toContainText('Access');
+  await expect(user.locator('.meta-row', { hasText: 'Assigned Engineer:' })).toContainText('Support engineer');
+  await expect(staff.getByText(/Auto-assigned to/)).toBeVisible();
+  await expect(staff.getByRole('button', { name: 'Move to In Progress' })).toBeVisible();
+  const take = staff.getByRole('button', { name: 'Assign to me' });
+  if (await take.isVisible()) await take.click();
   await staff.getByRole('button', { name: 'Move to In Progress' }).click();
   await expect(user.locator('.badge', { hasText: 'In Progress' })).toBeVisible();
 

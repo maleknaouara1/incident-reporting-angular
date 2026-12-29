@@ -2,7 +2,7 @@
   <div class="title-section">
     <a routerLink="/incidents" class="back-link">← Back to Incidents</a>
     <h1>File New Incident</h1>
-    <p>Describe the problem. The AI assistant will analyze it and suggest a resolution once it is submitted.</p>
+    <p>Describe the problem. The AI assistant classifies it, then it goes straight to the right engineer. Choose the category or priority yourself if you are sure.</p>
   </div>
 </div>
 
@@ -46,18 +46,13 @@
 
   <div class="form-row">
     <div class="form-group">
-      <label for="category">Category <span class="required">*</span></label>
+      <label for="category">Category</label>
       <select id="category" formControlName="category" class="form-control">
-        <option value="" disabled>Select a category</option>
+        <option value="">🤖 Let the AI decide</option>
         @for (c of categories; track c) {
           <option [value]="c.value">{{ c.label }}</option>
         }
       </select>
-      @if (incidentForm.get('category')?.touched && incidentForm.get('category')?.invalid) {
-        <div class="validation-error">
-          Please choose a category.
-        </div>
-      }
       @if (validationErrors['category']) {
         <div class="validation-error">
           {{ validationErrors['category'] }}
@@ -66,18 +61,13 @@
     </div>
 
     <div class="form-group">
-      <label for="priority">Priority <span class="required">*</span></label>
+      <label for="priority">Priority</label>
       <select id="priority" formControlName="priority" class="form-control">
-        <option value="" disabled>Select a priority</option>
+        <option value="">🤖 Let the AI decide</option>
         @for (p of priorities; track p) {
           <option [value]="p.value">{{ p.label }}</option>
         }
       </select>
-      @if (incidentForm.get('priority')?.touched && incidentForm.get('priority')?.invalid) {
-        <div class="validation-error">
-          Please choose a priority.
-        </div>
-      }
       @if (validationErrors['priority']) {
         <div class="validation-error">
           {{ validationErrors['priority'] }}
